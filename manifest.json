@@ -1,6 +1,6 @@
 {
-  "name": "Wordslip 生词簿",
-  "short_name": "生词簿",
+  "name": "Memocab",
+  "short_name": "Memocab",
   "description": "记录学到的英文单词和句子，可归档、可导出 Excel。",
   "start_url": "./index.html",
   "scope": "./",
