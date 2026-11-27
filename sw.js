@@ -1,7 +1,7 @@
 /* Memocab service worker
    HTML 走「先连网、失败才用快取」，所以推上 GitHub 之后重开一次就是新版；
    图示之类不会变的档案走「先快取」，开启速度快，离线也能用。 */
-const CACHE = 'memocab-v32';
+const CACHE = 'memocab-v33';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg',
                 './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
@@ -17,7 +17,8 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      // 同一个 bryanwoo988.github.io 下所有 App 共用缓存：只删自己的旧缓存
+      .then(keys => Promise.all(keys.filter(k => k.startsWith('memocab-') && k !== CACHE).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
