@@ -13,9 +13,9 @@ window.FIREBASE_CONFIG = {
 };
 
 // ── 复习提醒 / Reminders ─────────────────────────────────────────
-// Web Push 的公开金钥（VAPID public key）。留空 = 不开放提醒功能。产生方法见 README.md。
-// The VAPID public key for web push. Leave null to hide reminders. See README.md.
-window.VAPID_PUBLIC_KEY = null;
+// Cloudflare 提醒服务的网址（worker/memocab-remind.js）。留空 = 不开放提醒功能。步骤见 README.md。
+// URL of the Cloudflare reminder worker. Leave null to hide reminders. See README.md.
+window.REMIND_URL = null;
 
 /* 例 / Example:
 window.FIREBASE_CONFIG = {

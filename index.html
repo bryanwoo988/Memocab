@@ -677,7 +677,7 @@ const I18N_EXT={
   remTest:'发送测试通知',remTestSent:'已送出，几秒内会收到',remDevices:'收提醒的装置',remDevicesN:n=>n+' 台',
   remDevThis:'这台装置',remDevRemove:'移除',remNoDevices:'还没有装置开启通知。',
   remNeedLogin:'用 Google 登录后才能开启提醒（提醒由云端在你设的时间发送）。',
-  remNoKey:'提醒服务还没设置：照 README 的步骤部署云端提醒，并在 config.js 填入 VAPID_PUBLIC_KEY。',
+  remNoKey:'提醒服务还没设置：照 README 的步骤设好 Cloudflare，并在 config.js 填入 REMIND_URL。',remTestNone:'这台装置还没登记好，请把提醒关掉再开启一次',
   remIOS:'iPhone / iPad 要先把 Memocab 加到主屏幕（Safari 分享 → 加入主屏幕），再从主屏幕的图示打开，才能开启通知。',
   remUnsupported:'这个浏览器不支援推播通知。',
   remDenied:'通知被关掉了。请到 系统设置 → 通知 → Memocab 打开，再回来按「开启」。',
@@ -735,7 +735,7 @@ const I18N_EXT={
   remTest:'Hantar pemberitahuan ujian',remTestSent:'Dihantar — akan tiba dalam beberapa saat',remDevices:'Peranti penerima',remDevicesN:n=>n+' peranti',
   remDevThis:'Peranti ini',remDevRemove:'Buang',remNoDevices:'Belum ada peranti yang menghidupkan pemberitahuan.',
   remNeedLogin:'Log masuk dengan Google untuk menghidupkan peringatan (ia dihantar dari awan pada masa yang anda tetapkan).',
-  remNoKey:'Perkhidmatan peringatan belum disediakan: ikut langkah README untuk deploy, dan isi VAPID_PUBLIC_KEY dalam config.js.',
+  remNoKey:'Perkhidmatan peringatan belum disediakan: ikut langkah README untuk Cloudflare, dan isi REMIND_URL dalam config.js.',remTestNone:'Peranti ini belum didaftarkan — matikan peringatan dan hidupkan semula',
   remIOS:'Pada iPhone / iPad, tambah Memocab ke Skrin Utama dahulu (Safari Kongsi → Tambah ke Skrin Utama), kemudian buka dari ikon itu untuk menghidupkan pemberitahuan.',
   remUnsupported:'Pelayar ini tidak menyokong pemberitahuan tolak.',
   remDenied:'Pemberitahuan dimatikan. Buka Tetapan → Pemberitahuan → Memocab, kemudian tekan Hidupkan semula.',
@@ -793,7 +793,7 @@ const I18N_EXT={
   remTest:'Send a test notification',remTestSent:'Sent — it should arrive in a few seconds',remDevices:'Devices that get reminders',remDevicesN:n=>n+(n===1?' device':' devices'),
   remDevThis:'This device',remDevRemove:'Remove',remNoDevices:'No device has notifications on yet.',
   remNeedLogin:'Sign in with Google to turn on reminders (they’re sent from the cloud at the times you set).',
-  remNoKey:'The reminder service isn’t set up yet: deploy it as described in the README and add VAPID_PUBLIC_KEY to config.js.',
+  remNoKey:'The reminder service isn’t set up yet: set up Cloudflare as described in the README and add REMIND_URL to config.js.',remTestNone:'This device isn’t registered yet — turn reminders off and on again',
   remIOS:'On iPhone / iPad, first add Memocab to your Home Screen (Safari Share → Add to Home Screen), then open it from that icon to turn on notifications.',
   remUnsupported:'This browser doesn’t support push notifications.',
   remDenied:'Notifications are blocked. Turn them on in Settings → Notifications → Memocab, then tap Turn on again.',
@@ -2350,7 +2350,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CL.db&&CL
    复习提醒（推播通知）
    提醒设定跟着账号走（存在 users/{uid}.reminders）；每台装置要各自「开启」，
    开启后把这台装置的推播地址存到 users/{uid}/devices/{装置id}。
-   云端每分钟检查一次，时间到了就发通知（见 functions/）。
+   云端（Cloudflare Worker，见 worker/）每分钟检查一次，时间到了就发通知。
    ===================================================================== */
 const REMKEY='memocab:reminders',DEVKEY='memocab:device',PUSHKEY='memocab:push';
 let reminders=[];
@@ -2419,11 +2419,26 @@ async function removeDevice(id){
   await devRef(id).delete().catch(()=>{});
   showDevices();
 }
+const remindUrl=p=>String(window.REMIND_URL||'').replace(/\/+$/,'')+p;
+/* 推播的公开金钥：config.js 没写的话，跟提醒服务拿（存一份在本机，离线也能用） */
+const VKEY='memocab:vapid';
+if(!window.VAPID_PUBLIC_KEY&&window.REMIND_URL){
+  window.VAPID_PUBLIC_KEY=lsGet(VKEY)||null;
+  fetch(remindUrl('/key')).then(r=>r.ok?r.json():null).then(j=>{
+    if(!j||!j.publicKey||j.publicKey===window.VAPID_PUBLIC_KEY)return;
+    window.VAPID_PUBLIC_KEY=j.publicKey;lsSet(VKEY,j.publicKey);
+    if(CL.user&&lsGet(PUSHKEY)==='on')subscribeHere(true).catch(e=>console.warn('[Memocab] push',e));
+  }).catch(()=>{});
+}
 async function sendTest(){
+  const t=T();
   try{
-    await CL.db.collection('users').doc(CL.user.uid).collection('pushTests').add({device:deviceId,lang:lang,at:new Date().toISOString()});
-    toast(T().remTestSent);
-  }catch(e){toast(e.message)}
+    const r=await fetch(remindUrl('/test'),{method:'POST',headers:{'Content-Type':'application/json',
+      Authorization:'Bearer '+await CL.user.getIdToken()},body:JSON.stringify({device:deviceId,lang:lang})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    toast(j.sent?t.remTestSent:t.remTestNone);
+  }catch(e){toast(t.remFail+(e&&e.message||e))}
 }
 
 function newReminder(kind){
@@ -2468,7 +2483,7 @@ function remindSection(){
     row(ic('plus'),esc(t.remAdd),{onclick:"showReminder('')",cls:'acc'})+'</div>';
   const n=(CL.devices||[]).length;
   h+='<div class="menu" style="margin-top:10px">'+
-    (here?row(ic('sparkle'),esc(t.remTest),{onclick:'sendTest()'}):'')+
+    (here&&window.REMIND_URL?row(ic('sparkle'),esc(t.remTest),{onclick:'sendTest()'}):'')+
     row(ic('cards'),esc(t.remDevices),{onclick:'showDevices()',val:esc(t.remDevicesN(n)),chev:1})+'</div>';
   return h;
 }

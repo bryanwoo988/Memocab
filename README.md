@@ -60,31 +60,43 @@ No install needed — just add it to your home screen:
 
 ## 开启复习提醒（推播通知）
 
-提醒是由云端在你设定的时间发出的（每分钟检查一次），所以要先完成上面的 Google 登录设置，
-而且 Firebase 项目要是 **Blaze 方案**（只有自己用的话，用量都在免费额度内）。
+提醒由 **Cloudflare Workers**（免费方案）每分钟检查一次、在你设定的时间发出。
+Firebase 继续用免费的 Spark 方案，不需要绑信用卡。全部在网页上操作，不用安装任何东西。
+要先完成上面的 Google 登录设置。
 
-需要在自己电脑上装好 Node.js 和 Firebase CLI（`npm install -g firebase-tools`，然后 `firebase login`）。
+**A. 从 Firebase 下载服务账号金钥**
+1. Firebase 控制台 → ⚙️ **项目设置** → **服务账号（Service accounts）** → **生成新的私钥（Generate new private key）**。
+2. 会下载一个 `.json` 文件。**这是密码**：不要放进这个仓库、不要贴到聊天里，等一下只贴进 Cloudflare。
 
-1. 在这个资料夹里选好项目：
-   ```bash
-   firebase use --add          # 选你的 memocab 项目
-   cd functions && npm install && cd ..
-   ```
-2. 产生一组推播金钥（VAPID）：
-   ```bash
-   npx web-push generate-vapid-keys
-   ```
-   - **Public Key**：贴进 `config.js` 的 `window.VAPID_PUBLIC_KEY = "..."`，
-     也建立 `functions/.env`，内容一行：`VAPID_PUBLIC_KEY=那一串`（公开金钥，可以推上 GitHub）。
-   - **Private Key**：存成云端的秘密设定（不要放进任何档案）：
-     ```bash
-     firebase functions:secrets:set VAPID_PRIVATE_KEY     # 贴上 Private Key
-     ```
-3. 部署云端提醒和安全规则：
-   ```bash
-   firebase deploy --only functions,firestore:rules
-   ```
-4. 把 `config.js`、`functions/.env` 推上 GitHub。
+**B. 在 Cloudflare 建立 Worker**
+1. 到 https://dash.cloudflare.com 注册 / 登录（免费）。
+2. 左侧 **Compute (Workers)** → **Workers & Pages** → **Create** → **Start with Hello World!**，
+   名称填 `memocab-remind` → **Deploy**。
+3. 点 **Edit code**，把编辑器里原本的内容全部删掉，换成本仓库 [`worker/memocab-remind.js`](worker/memocab-remind.js) 的全部内容 → **Deploy**。
+
+**C. 设定两个秘密（Secrets）**
+
+到这个 Worker 的 **Settings → Variables and Secrets → Add**，类型选 **Secret**：
+1. 名称 `FIREBASE_SA`，值：用文字编辑器打开 A 下载的 `.json`，**整个内容**（从 `{` 到 `}`）复制贴上。
+2. 名称 `VAPID_KEYS`，值：打开 Worker 的网址（例如 `https://memocab-remind.<你的名字>.workers.dev`），
+   页面会帮你产生一组推播金钥，把那一整行复制贴上。
+
+   贴好后再打开 Worker 网址，应该全部打勾；按「测试能不能读到 Firestore」确认连得上。
+
+**D. 每分钟执行一次**
+
+**Settings → Trigger Events（或 Triggers）→ Add → Cron Triggers**，填 `* * * * *` → 保存。
+
+**E. 告诉 App 提醒服务在哪里**
+
+把 Worker 网址页面最后显示的那一行放进 `config.js`，推上 GitHub：
+```js
+window.REMIND_URL = "https://memocab-remind.<你的名字>.workers.dev";
+```
+
+> 免费额度：Cloudflare 每天 10 万次请求（每分钟一次 = 1,440 次）；Firestore 每天 5 万次读取（平常每分钟只读 1 次）。都远低于上限。
+>
+> 要换推播金钥的话，在 Cloudflare 改掉 `VAPID_KEYS` 就好；App 下次打开会自动重新登记，每台装置不用重设。
 
 ### 在手机上开启
 - **iPhone / iPad**（iOS 16.4 以上）：一定要先 Safari → 分享 → **加入主屏幕**，从主屏幕的图示打开 Memocab。
