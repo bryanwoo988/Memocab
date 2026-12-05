@@ -707,7 +707,7 @@ const I18N_EXT={
   remSumReview:o=>'复习 · '+(o?'有词才提醒':'每次提醒'),remSumNew:'今天还没记新词时',
   dEvery:'每天',dWork:'工作日',dWeekend:'周末',dNames:['日','一','二','三','四','五','六'],dPrefix:'周',
   remTest:'发送测试通知',remTestSent:'已送出，几秒内会收到',remDevices:'收提醒的装置',remDevicesN:n=>n+' 台',
-  remDevThis:'这台装置',remDevRemove:'移除',remNoDevices:'还没有装置开启通知。',
+  remDevThis:'这台装置',remDevSeen:s=>'最后打开：'+s,remDevHint:'每个开过通知的地方都算一台：手机主屏幕的 App、电脑的浏览器……重新加入主屏幕也会多一台。认不出来的可以移除；移除后那台不会再收到提醒，要的话在那台重新按「开启」就好。',remDevRemove:'移除',remNoDevices:'还没有装置开启通知。',
   remNeedLogin:'用 Google 登录后才能开启提醒（提醒由云端在你设的时间发送）。',
   remNoKey:'提醒服务还没设置：照 README 的步骤设好 Cloudflare，并在 config.js 填入 REMIND_URL。',remTestNone:'这台装置还没登记好，请把提醒关掉再开启一次',
   remIOS:'iPhone / iPad 要先把 Memocab 加到主屏幕（Safari 分享 → 加入主屏幕），再从主屏幕的图示打开，才能开启通知。',
@@ -772,7 +772,7 @@ const I18N_EXT={
   remSumReview:o=>'Ulang kaji · '+(o?'bila ada sahaja':'sentiasa'),remSumNew:'Jika belum catat hari ini',
   dEvery:'Setiap hari',dWork:'Hari bekerja',dWeekend:'Hujung minggu',dNames:['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'],dPrefix:'',
   remTest:'Hantar pemberitahuan ujian',remTestSent:'Dihantar — akan tiba dalam beberapa saat',remDevices:'Peranti penerima',remDevicesN:n=>n+' peranti',
-  remDevThis:'Peranti ini',remDevRemove:'Buang',remNoDevices:'Belum ada peranti yang menghidupkan pemberitahuan.',
+  remDevThis:'Peranti ini',remDevSeen:s=>'Terakhir dibuka: '+s,remDevHint:'Setiap tempat yang menghidupkan pemberitahuan dikira satu peranti: app di skrin utama, pelayar di komputer… Menambah semula ke skrin utama juga dikira peranti baharu. Buang yang anda tak kenal; jika perlu, tekan “Hidupkan” semula pada peranti itu.',remDevRemove:'Buang',remNoDevices:'Belum ada peranti yang menghidupkan pemberitahuan.',
   remNeedLogin:'Log masuk dengan Google untuk menghidupkan peringatan (ia dihantar dari awan pada masa yang anda tetapkan).',
   remNoKey:'Perkhidmatan peringatan belum disediakan: ikut langkah README untuk Cloudflare, dan isi REMIND_URL dalam config.js.',remTestNone:'Peranti ini belum didaftarkan — matikan peringatan dan hidupkan semula',
   remIOS:'Pada iPhone / iPad, tambah Memocab ke Skrin Utama dahulu (Safari Kongsi → Tambah ke Skrin Utama), kemudian buka dari ikon itu untuk menghidupkan pemberitahuan.',
@@ -837,7 +837,7 @@ const I18N_EXT={
   remSumReview:o=>'Review · '+(o?'only when due':'always'),remSumNew:'If no new words yet today',
   dEvery:'Every day',dWork:'Weekdays',dWeekend:'Weekends',dNames:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dPrefix:'',
   remTest:'Send a test notification',remTestSent:'Sent — it should arrive in a few seconds',remDevices:'Devices that get reminders',remDevicesN:n=>n+(n===1?' device':' devices'),
-  remDevThis:'This device',remDevRemove:'Remove',remNoDevices:'No device has notifications on yet.',
+  remDevThis:'This device',remDevSeen:s=>'Last opened: '+s,remDevHint:'Every place that turned notifications on counts as one: the Home Screen app, a browser on your computer… Re-adding to the Home Screen counts as a new one too. Remove any you don’t recognise; to get reminders there again, just tap “Turn on” on that device.',remDevRemove:'Remove',remNoDevices:'No device has notifications on yet.',
   remNeedLogin:'Sign in with Google to turn on reminders (they’re sent from the cloud at the times you set).',
   remNoKey:'The reminder service isn’t set up yet: set up Cloudflare as described in the README and add REMIND_URL to config.js.',remTestNone:'This device isn’t registered yet — turn reminders off and on again',
   remIOS:'On iPhone / iPad, first add Memocab to your Home Screen (Safari Share → Add to Home Screen), then open it from that icon to turn on notifications.',
@@ -2590,10 +2590,12 @@ function deleteReminder(){
   saveReminders();toast(T().remDeleted);showSettings();
 }
 function showDevices(){
-  const t=T(),list=CL.devices||[];
-  sheet(esc(t.remDevices),list.length?'<div class="menu">'+list.map(d=>
+  const t=T();
+  /* 这台排第一，其他按最后打开的时间，新的在上面 */
+  const list=(CL.devices||[]).slice().sort((a,b)=>(b.id===deviceId)-(a.id===deviceId)||String(b.seen||'').localeCompare(String(a.seen||'')));
+  sheet(esc(t.remDevices),list.length?'<p class="hint" style="margin-top:0">'+esc(t.remDevHint)+'</p><div class="menu">'+list.map(d=>
     '<div><span class="mi">'+ic('bell')+'</span><span class="lbl">'+esc(d.label||'?')+(d.id===deviceId?' · '+esc(t.remDevThis):'')+
-    '<small>'+esc((d.seen||'').slice(0,10))+'</small></span><button type="button" class="btn sm danger" onclick="removeDevice(\''+esc(d.id)+'\')">'+esc(t.remDevRemove)+'</button></div>').join('')+'</div>'
+    '<small>'+(d.seen?esc(t.remDevSeen(stamp(d.seen))):'')+'</small></span><button type="button" class="btn sm danger" onclick="removeDevice(\''+esc(d.id)+'\')">'+esc(t.remDevRemove)+'</button></div>').join('')+'</div>'
     :'<p class="hint">'+esc(t.remNoDevices)+'</p>',{back:'showSettings()'});
 }
 /* 主画面图标上的数字（有开通知的话） */
