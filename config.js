@@ -3,7 +3,14 @@
 // 把 Firebase 项目的 Web App 设置贴进来，就会开启 Google 登录 + 云端同步。（步骤见 README.md）
 // Leave null for local-only mode. Paste your Firebase web config to enable
 // Google sign-in and cloud sync. (See README.md)
-window.FIREBASE_CONFIG = null;
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDdCh-BjPDRILpTBS_KcfrtDMNat8CL7hU",
+  authDomain: "memocab-988.firebaseapp.com",
+  projectId: "memocab-988",
+  storageBucket: "memocab-988.firebasestorage.app",
+  messagingSenderId: "633076403338",
+  appId: "1:633076403338:web:a4651a5bd8dcc36a1a7173"
+};
 
 // ── 复习提醒 / Reminders ─────────────────────────────────────────
 // Web Push 的公开金钥（VAPID public key）。留空 = 不开放提醒功能。产生方法见 README.md。
