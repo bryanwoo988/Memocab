@@ -15,7 +15,7 @@ window.FIREBASE_CONFIG = {
 // ── 复习提醒 / Reminders ─────────────────────────────────────────
 // Cloudflare 提醒服务的网址（worker/memocab-remind.js）。留空 = 不开放提醒功能。步骤见 README.md。
 // URL of the Cloudflare reminder worker. Leave null to hide reminders. See README.md.
-window.REMIND_URL = null;
+window.REMIND_URL = "https://memocab-remind.hockhynnwoo.workers.dev";
 
 /* 例 / Example:
 window.FIREBASE_CONFIG = {
