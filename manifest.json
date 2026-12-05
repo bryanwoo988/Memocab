@@ -1,7 +1,7 @@
 {
   "name": "Memocab",
   "short_name": "Memocab",
-  "description": "记录学到的英文单词和句子，可归档、可导出 Excel。",
+  "description": "随手记下新学的单词和你自己的注解，到时间提醒你复习。",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

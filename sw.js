@@ -1,69 +1,49 @@
-/* Memocab service worker
-   HTML 走「先连网、失败才用快取」，所以推上 GitHub 之后重开一次就是新版；
-   图示之类不会变的档案走「先快取」，开启速度快，离线也能用。 */
-const CACHE = 'memocab-v35';
+/* Memocab service worker（更新方式跟 MyPoint 一样）
+   - 打开 App：1.5 秒内拿得到网络上的新版就用新版，拿不到就先用存好的（离线、网慢也不会白屏）
+   - 其他档案：先用存好的（快），同时在背景拿新的
+   - 页面会问「你是哪一版」，跟自己不一样就知道有新版（见 index.html 的 startUpdates）
+   发布新版时：把 CACHE 和 index.html 的 SW_VERSION 改成同一个新数字。 */
+const CACHE = 'memocab-v36';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './config.js',
-                './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
+                './apple-touch-icon.png', './icon-192.png', './icon-512.png', './vendor/qrcode.js'];
 
+/* 安装时直接跟服务器拿（跳过浏览器快取），新版才真的是新的 */
 self.addEventListener('install', e => {
-  e.waitUntil(
-    caches.open(CACHE)
-      .then(c => c.addAll(ASSETS))
-      .catch(() => {})
-      .then(() => self.skipWaiting())
-  );
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, {cache: 'reload'})))).catch(() => {}));
+  self.skipWaiting();
 });
-
+self.addEventListener('message', e => {
+  if (e.data === 'version' && e.source) e.source.postMessage({version: CACHE});
+});
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  self.clients.claim();
 });
-
-function isDocument(req) {
-  return req.mode === 'navigate' ||
-         (req.headers.get('accept') || '').includes('text/html');
-}
 
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  if (new URL(req.url).origin !== self.location.origin) return;
+  const u = new URL(req.url);
+  if (u.origin !== self.location.origin) return;
+  const keep = key => r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(key, c)).catch(() => {}); } return r; };
 
-  /* config.js 也走「先连网」：改了 Firebase 设置之后，重开一次就生效 */
-  if (new URL(req.url).pathname.endsWith('/config.js')) {
-    e.respondWith(
-      fetch(req)
-        .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); return res; })
-        .catch(() => caches.match(req))
-    );
+  if (req.mode === 'navigate') {
+    const key = new Request(new URL('./', self.registration.scope).href);
+    const net = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => r.ok ? keep(key)(r) : Promise.reject(r));
+    e.waitUntil(net.catch(() => {}));
+    const late = new Promise((_, no) => setTimeout(no, 1500));
+    e.respondWith(Promise.race([net, late]).catch(() => caches.match(key, {ignoreSearch: true})
+      .then(hit => hit || caches.match('./index.html', {ignoreSearch: true})).then(hit => hit || net)));
     return;
   }
-
-  if (isDocument(req)) {
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(CACHE).then(c => c.put('./index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('./index.html').then(hit => hit || caches.match('./')))
-    );
+  /* config.js 先连网：改了设定，重开一次就生效 */
+  if (u.pathname.endsWith('/config.js')) {
+    e.respondWith(fetch(req.url, {cache: 'no-cache'}).then(keep(req)).catch(() => caches.match(req, {ignoreSearch: true})));
     return;
   }
-
-  e.respondWith(
-    caches.match(req).then(hit =>
-      hit || fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-        return res;
-      })
-    )
-  );
+  const fresh = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then(keep(req));
+  e.waitUntil(fresh.catch(() => {}));
+  e.respondWith(caches.match(req, {ignoreSearch: true}).then(hit => hit || fresh));
 });
 
 /* ---------- 提醒通知 ----------

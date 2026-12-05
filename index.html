@@ -5,6 +5,18 @@
 <style>html:not(.ready),html:not(.ready) body{background:#152A33!important}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Memocab</title>
+<meta name="description" content="随手记下新学的单词和你自己的注解，到时间提醒你复习。免费，不用下载，打开网页就能用。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Memocab">
+<meta property="og:title" content="Memocab · 记单词，也记下你自己的注解">
+<meta property="og:description" content="随手记下新学的单词和你自己的注解，到时间提醒你复习。免费，不用下载，打开网页就能用。">
+<meta property="og:url" content="https://bryanwoo988.github.io/Memocab/">
+<meta property="og:image" content="https://bryanwoo988.github.io/Memocab/og.jpg?v=1">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Memocab 生词簿：记下新词和你的注解，到时间提醒你复习">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#152A33" id="meta-theme">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -245,6 +257,21 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 2p
 .verc{display:flex;align-items:center;gap:12px;background:var(--surface-2);border-radius:18px;padding:12px 14px}
 .verc .vlogo{width:42px;height:42px;border-radius:12px;background:#152A33;display:grid;place-items:center;flex:none}
 .verc .vlogo svg{width:26px;height:26px}
+.verc{width:100%;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.verc .vt{flex:1;min-width:0}
+.vok,.vchk,.vup{font-size:12.5px;font-weight:700;padding:6px 10px;border-radius:999px;white-space:nowrap;flex:none}
+.vok{color:var(--good);background:var(--good-soft)}.vchk{color:var(--ink-3);background:var(--surface)}.vup{font-weight:800;color:var(--on-accent);background:var(--accent);padding:8px 14px}
+#upd{position:fixed;z-index:5500;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 24px);display:none;align-items:center;gap:12px;white-space:nowrap;background:var(--ink);color:var(--surface);padding:10px 12px 10px 16px;border-radius:999px;font-size:14px;font-weight:700;box-shadow:var(--shadow)}
+#upd.on{display:flex}#upd button{border:0;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:800;padding:6px 12px;border-radius:999px;cursor:pointer}
+.qrbox{background:#fff;border-radius:22px;padding:18px;margin:4px auto 0;width:min(260px,72vw);box-shadow:var(--shadow-sm)}
+.qrbox svg{display:block;width:100%;height:auto}
+.qrcap{text-align:center;color:var(--ink-3);font-size:13px;font-weight:600;margin:10px 0 18px}
+.shmsg{background:var(--surface-2);border-radius:16px;padding:12px 14px;font-size:13.5px;line-height:1.55;color:var(--ink-2);white-space:pre-line;margin:0 0 14px}
+.shmsg b{display:block;font-size:12px;color:var(--ink-3);margin-bottom:4px}
+.shmsg u{text-decoration:none;color:var(--accent);word-break:break-all}
+.btn.wa{background:#25D366;color:#fff;text-decoration:none}
+.btn.wa svg{width:22px;height:22px}
+.shbtns{display:flex;flex-direction:column;gap:10px}
 .verc b{display:block;font-size:15px;font-weight:800}.verc small{display:block;font-size:12.5px;color:var(--ink-3);font-weight:600;margin-top:2px}
 .thh{font-size:13px;color:var(--ink-3);margin:10px 0 0;line-height:1.45}
 .thg{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:4px 0 2px}
@@ -394,6 +421,7 @@ document.getElementById('sp-s').textContent=T[0];document.getElementById('sp-b')
 <div id="scrim"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="upd" role="status"></div>
 <input type="file" id="file-input" accept=".xlsx,.csv,.json" style="display:none">
 
 <script src="./config.js"></script>
@@ -402,7 +430,7 @@ const LEGACY_KEY='wordslip:entries';   // 旧版 localStorage 的资料，开机
 const MIRROR_KEY='memocab:mirror';     // 影子副本，IndexedDB 万一被清掉时用来救援
 const LANGKEY='memocab:lang';
 const VERKEY='memocab:seen-version';
-const APP_VERSION='2026.12.05';   /* 每次要通知用户新功能时改这个日期 */
+const APP_VERSION='2026.12.05.2';   /* 每次要通知用户新功能时改这个日期 */
 const SCHEDKEY='memocab:sched';
 const DEFAULT_SCHED={mode:'auto',
   auto:{again:{n:10,u:'m'},first:{n:1,u:'d'},second:{n:6,u:'d'}},
@@ -665,6 +693,10 @@ const T=()=>I18N[lang];
 /* ---------- 新界面的文字（叠加在上面的文字表上）---------- */
 const I18N_EXT={
  zh:{
+  shareRow:'推荐给朋友',shareRowSub:'二维码 · WhatsApp · 复制链接',shareTitle:'推荐给朋友',shareScan:'用手机相机扫一下就能打开',
+  sharePreview:'朋友会收到：',shareWA:'分享到 WhatsApp',shareMore:'其他分享方式…',shareCopy:'复制链接',shareCopied:'链接已复制',
+  shareMsg:'我最近在用 Memocab 记单词 📖\n遇到新词就随手记下来，加上自己的注解，到时间它会提醒我复习。免费、不用下载，打开网页就能用，你也试试 👇',
+  updReady:'有新版本',updNow:'更新',updDone:'已更新到新版本',verLatest:'已是最新',verChecking:'检查中…',verUpdate:'有新版本 · 更新',verNone:'已是最新版本',
   addMeaning:'+ 补上意思',
   secRemind:'提醒',remDevice:'这台装置的通知',remDeviceOn:'已开启，会在下面的时间提醒你',remDeviceOff:'还没开启',
   remEnable:'开启',remDisable:'关闭这台装置的通知',remAdd:'新增提醒',remNew:'新增提醒',remEdit:'编辑提醒',
@@ -718,11 +750,18 @@ const I18N_EXT={
    ['导出 / 还原','设置 → 资料。导出 Excel 或 CSV 当备份；「还原」可以把导出的档案读回来，用内容比对合并，不会重复。']
   ],
   whatsNew:[
+   ['复习提醒','设置 → 提醒：设定每天几点提醒你复习，或今天还没记新词时提醒你。iPhone 要先「加入主屏幕」。'],
+   ['推荐给朋友','设置 → 推荐给朋友：有二维码，也可以一键分享到 WhatsApp。'],
+   ['自动更新','有新版本时会自动换好；正在用的话，底部会出现「有新版本 · 更新」。'],
    ['全新界面','整个 App 换了新设计：新的启动画面、底部弹出的面板，还有 8 套配色可以选。'],
    ['Google 登录 + 云端同步','在设置里用 Google 登录，单词会自动存到云端，换手机也找得回来。'],
    ['设置集中在一起','语言、外观、复习间隔、导出、回收站都搬进右上角的设置里了。']
   ]},
  ms:{
+  shareRow:'Kongsi dengan kawan',shareRowSub:'Kod QR · WhatsApp · Salin pautan',shareTitle:'Kongsi dengan kawan',shareScan:'Imbas dengan kamera telefon untuk buka',
+  sharePreview:'Kawan anda akan terima:',shareWA:'Kongsi ke WhatsApp',shareMore:'Cara lain untuk kongsi…',shareCopy:'Salin pautan',shareCopied:'Pautan disalin',
+  shareMsg:'Saya sedang guna Memocab untuk catat perkataan baharu 📖\nCatat perkataan dengan nota sendiri, dan ia akan ingatkan saya bila tiba masa ulang kaji. Percuma, tak perlu muat turun — buka sahaja pautan ini 👇',
+  updReady:'Versi baharu tersedia',updNow:'Kemas kini',updDone:'Dikemas kini ke versi baharu',verLatest:'Terkini',verChecking:'Menyemak…',verUpdate:'Kemas kini',verNone:'Anda sudah guna versi terkini',
   addMeaning:'+ Tambah maksud',
   secRemind:'Peringatan',remDevice:'Pemberitahuan peranti ini',remDeviceOn:'Dihidupkan — anda akan diingatkan pada masa di bawah',remDeviceOff:'Belum dihidupkan',
   remEnable:'Hidupkan',remDisable:'Matikan pemberitahuan peranti ini',remAdd:'Tambah peringatan',remNew:'Peringatan baharu',remEdit:'Edit peringatan',
@@ -776,11 +815,18 @@ const I18N_EXT={
    ['Eksport / Pulih','Tetapan → Data. Eksport Excel atau CSV sebagai sandaran; Pulih membaca fail itu semula dan menggabungkannya tanpa pendua.']
   ],
   whatsNew:[
+   ['Peringatan ulang kaji','Tetapan → Peringatan: pilih masa untuk diingatkan ulang kaji, atau bila belum catat perkataan baharu hari ini. Di iPhone, “Tambah ke Skrin Utama” dahulu.'],
+   ['Kongsi dengan kawan','Tetapan → Kongsi dengan kawan: kod QR, atau kongsi terus ke WhatsApp.'],
+   ['Kemas kini automatik','Versi baharu dipasang sendiri; jika anda sedang guna, “Versi baharu · Kemas kini” muncul di bawah.'],
    ['Reka bentuk baharu','Seluruh aplikasi direka semula: skrin pembuka baharu, panel dari bawah dan 8 pilihan warna.'],
    ['Log masuk Google + awan','Log masuk dengan Google dalam Tetapan dan perkataan anda disimpan di awan secara automatik.'],
    ['Semua tetapan di satu tempat','Bahasa, paparan, selang, eksport dan tong kitar kini dalam Tetapan (penjuru kanan atas).']
   ]},
  en:{
+  shareRow:'Tell a friend',shareRowSub:'QR code · WhatsApp · Copy link',shareTitle:'Tell a friend',shareScan:'Scan with a phone camera to open',
+  sharePreview:'Your friend will get:',shareWA:'Share on WhatsApp',shareMore:'More ways to share…',shareCopy:'Copy link',shareCopied:'Link copied',
+  shareMsg:'I’ve been using Memocab to keep track of new words 📖\nJot down a word with your own notes, and it reminds you when it’s time to review. Free, nothing to install — just open the link 👇',
+  updReady:'New version available',updNow:'Update',updDone:'Updated to the new version',verLatest:'Up to date',verChecking:'Checking…',verUpdate:'Update',verNone:'You have the latest version',
   addMeaning:'+ Add a meaning',
   secRemind:'Reminders',remDevice:'Notifications on this device',remDeviceOn:'On — you’ll be reminded at the times below',remDeviceOff:'Off',
   remEnable:'Turn on',remDisable:'Turn off notifications on this device',remAdd:'Add a reminder',remNew:'New reminder',remEdit:'Edit reminder',
@@ -834,6 +880,9 @@ const I18N_EXT={
    ['Export / Restore','Settings → Data. Export to Excel or CSV as a backup; Restore reads that file back and merges it without duplicates.']
   ],
   whatsNew:[
+   ['Review reminders','Settings → Reminders: pick times to be reminded to review, or when you haven’t added a word today. On iPhone, “Add to Home Screen” first.'],
+   ['Tell a friend','Settings → Tell a friend: a QR code, or share straight to WhatsApp.'],
+   ['Automatic updates','New versions install themselves; if you’re in the middle of something, “New version · Update” shows at the bottom.'],
    ['A fresh new look','The whole app is redesigned: a new launch screen, panels that slide up from the bottom, and 8 colour looks.'],
    ['Google sign-in + cloud sync','Sign in with Google in Settings and your words are saved to the cloud automatically.'],
    ['Settings in one place','Language, appearance, intervals, export and the recycle bin now live in Settings (top right).']
@@ -1552,6 +1601,8 @@ const ICONS={
   cards:'<rect x="3" y="7" width="13" height="14" rx="3"/><path d="M8 3h10a3 3 0 0 1 3 3v11"/>',
   bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   db:'<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>'
 };
 const ic=n=>'<svg class="i" viewBox="0 0 24 24">'+ICONS[n]+'</svg>';
@@ -2079,7 +2130,7 @@ function showSettings(){
     return '<button class="thc'+(on?' on':'')+'" onclick="setThemeOf(\''+gk[0]+'\',\''+k+'\')" aria-pressed="'+on+'"><span class="sw" style="background:'+c[1]+'"><i style="background:'+c[0]+'"><b style="background:'+c[2]+'"></b><u></u></i></span>'+THEMES.n[k]+'</button>';
   }).join('')+'</div>').join('');
   sheet(t.settings,
-    '<div class="verc"><span class="vlogo">'+LOGO('#ffffff')+'</span><span><b>Memocab</b><small>'+esc(t.version(APP_VERSION))+' · '+esc(t.tagline)+'</small></span></div>'+
+    verCard()+
     acc+
     sec(t.secReview)+'<div class="menu">'+
       row(ic('clock'),esc(t.schedTitle),{onclick:'showSched(true)',val:esc(sched.mode==='fixed'?t.modeFixedShort:t.modeAutoShort),chev:1})+'</div>'+
@@ -2095,6 +2146,7 @@ function showSettings(){
       row(ic('ul'),esc(t.imp),{onclick:"closeSheet();$('file-input').click()",sub:esc(t.restoreDesc)})+
       row(ic('trash'),esc(t.trash),{onclick:"closeSheet();setView('trash')",sub:esc(t.trashDesc),val:bin||'',chev:1})+'</div>'+
     sec(t.about)+'<div class="menu">'+
+      row(ic('share'),esc(t.shareRow),{onclick:'showShare()',sub:esc(t.shareRowSub),chev:1})+
       row(ic('help'),esc(t.helpTitle),{onclick:'showHelp(true)',chev:1})+
       row(ic('sparkle'),esc(t.whatsNewRow),{onclick:'showWhatsNew(true)',chev:1})+'</div>'+
     '<p class="hint">'+esc(t.storeTitle)+'：'+esc(storageNote())+'</p>');
@@ -2647,6 +2699,107 @@ function hideSplash(t0){
 }
 
 
+/* =====================================================================
+   新版本（跟 MyPoint 一样）：开 App、切回 App、每 30 分钟都会检查。
+   刚打开 / 刚切回来、而且没在打字 → 直接换成新版；
+   正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
+   换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
+   ===================================================================== */
+const SW_VERSION='memocab-v36';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
+let reloadingForUpdate=false;
+const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
+  !(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+function applyUpdate(){
+  if(reloadingForUpdate)return;reloadingForUpdate=true;
+  try{sessionStorage.setItem('memocab:updated','1')}catch(e){}
+  location.reload();
+}
+function updateFound(){
+  if(UPD.ready)return;UPD.ready=true;
+  if(document.hidden||(Date.now()-UPD.seen<5000&&safeToReload()))return applyUpdate();
+  paintVer();
+  const t=T(),el=$('upd');
+  el.innerHTML='✨ '+esc(t.updReady)+' <button onclick="applyUpdate()">'+esc(t.updNow)+'</button>';el.classList.add('on');
+}
+function checkUpdate(){if(UPD.reg)UPD.reg.update().catch(()=>{})}
+function verCard(){
+  const t=T();
+  const st=UPD.ready?'<span class="vup">'+esc(t.verUpdate)+'</span>':UPD.checking?'<span class="vchk">'+esc(t.verChecking)+'</span>':'<span class="vok">✓ '+esc(t.verLatest)+'</span>';
+  return '<button class="verc" id="verc" onclick="'+(UPD.ready?'applyUpdate()':'checkNow()')+'"><span class="vlogo">'+LOGO('#ffffff')+'</span>'+
+    '<span class="vt"><b>Memocab</b><small>'+esc(t.version(APP_VERSION))+' · '+esc(t.tagline)+'</small></span>'+st+'</button>';
+}
+const paintVer=()=>{const el=$('verc');if(el)el.outerHTML=verCard()};
+async function checkNow(){
+  if(UPD.checking)return;UPD.checking=true;paintVer();
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  let coming=false;
+  try{await Promise.race([UPD.reg&&UPD.reg.update(),wait(8000)]);coming=!!(UPD.reg&&(UPD.reg.installing||UPD.reg.waiting))}catch(e){}
+  if(coming)await Promise.race([new Promise(r=>{const iv=setInterval(()=>{if(UPD.ready){clearInterval(iv);r()}},200)}),wait(10000)]);
+  UPD.checking=false;paintVer();
+  if(!UPD.ready)toast(navigator.onLine?'✓ '+T().verNone:T().offline);
+}
+function startUpdates(){
+  if(!navigator.serviceWorker||location.protocol.indexOf('http')!==0)return;
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>{UPD.reg=r;return r.update()}).catch(()=>{});
+  /* 换了新的 service worker：问它是哪一版，跟这一页不一样才算有新版（这一页可能已经是从网络拿的新版） */
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.version&&e.data.version!==SW_VERSION)updateFound()});
+  /* 第一次打开时装好的那个也会触发这里，但它回答的版本就是这一页，所以不会误报 */
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(navigator.serviceWorker.controller)navigator.serviceWorker.controller.postMessage('version')});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){if(UPD.ready&&safeToReload())applyUpdate()}
+    else{UPD.seen=Date.now();checkUpdate()}
+  });
+  setInterval(()=>{if(!document.hidden)checkUpdate()},30*60e3);
+  let up=false;try{up=sessionStorage.getItem('memocab:updated');sessionStorage.removeItem('memocab:updated')}catch(e){}
+  if(up){const say=()=>setTimeout(()=>toast('✓ '+T().updDone),900);document.hidden?document.addEventListener('visibilitychange',say,{once:true}):say()}
+}
+
+/* =====================================================================
+   推荐给朋友：二维码、WhatsApp、系统分享、复制链接。
+   分享出去的预览图和介绍文字在 <head> 的 og: 标签（图在 og.jpg）。
+   ===================================================================== */
+const SHARE_URL='https://bryanwoo988.github.io/Memocab/?from=share';
+const WA_ICON='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4C2.7 15.6 2.2 13.8 2.2 12 2.2 6.6 6.6 2.2 12 2.2c2.6 0 5.1 1 6.9 2.9 1.8 1.8 2.9 4.3 2.9 6.9 0 5.4-4.4 9.8-9.8 9.8zm8.4-18.2C18.1 1.3 15.2.1 12 .1 5.5.1.1 5.5.1 12c0 2.1.5 4.1 1.6 5.9L0 24l6.3-1.6c1.7.9 3.7 1.4 5.7 1.4 6.5 0 11.9-5.3 11.9-11.9 0-3.2-1.2-6.2-3.5-8.3z"/></svg>';
+let qrLoading=null;
+const loadQR=()=>qrLoading||(qrLoading=new Promise((ok,no)=>{
+  if(window.qrcode)return ok(window.qrcode);
+  const sc=document.createElement('script');sc.src='./vendor/qrcode.js';
+  sc.onload=()=>ok(window.qrcode);sc.onerror=()=>{qrLoading=null;no(new Error('qr'))};document.head.appendChild(sc);
+}));
+/* 二维码画成 SVG，中间放 App 图示（用 Q 级纠错，中间遮住一小块也扫得出来） */
+function qrSvg(text){
+  const q=window.qrcode(0,'Q');q.addData(text);q.make();
+  const n=q.getModuleCount();let d='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+='M'+c+' '+r+'h1v1h-1z';
+  const L=Math.round(n*.24),o=(n-L)/2;
+  return '<svg viewBox="-1 -1 '+(n+2)+' '+(n+2)+'" shape-rendering="crispEdges" role="img" aria-label="QR">'+
+    '<path d="'+d+'" fill="#152A33"/>'+
+    '<rect x="'+(o-.6)+'" y="'+(o-.6)+'" width="'+(L+1.2)+'" height="'+(L+1.2)+'" rx="1.6" fill="#fff"/>'+
+    '<rect x="'+o+'" y="'+o+'" width="'+L+'" height="'+L+'" rx="1.3" fill="#152A33"/>'+
+    '<svg x="'+(o+L*.17)+'" y="'+(o+L*.17)+'" width="'+(L*.66)+'" height="'+(L*.66)+'" shape-rendering="geometricPrecision">'+LOGO('#ffffff').replace('<svg ','<svg width="100%" height="100%" ')+'</svg></svg>';
+}
+const shareFull=()=>T().shareMsg+'\n'+SHARE_URL;
+function showShare(){
+  const t=T();
+  sheet(esc(t.shareTitle),
+    '<div class="qrbox" id="qrbox"><div style="aspect-ratio:1"></div></div><p class="qrcap">'+esc(t.shareScan)+'</p>'+
+    '<div class="shmsg"><b>'+esc(t.sharePreview)+'</b>'+esc(t.shareMsg)+'\n<u>'+esc(SHARE_URL)+'</u></div>'+
+    '<div class="shbtns">'+
+      '<a class="btn wa block" href="https://wa.me/?text='+encodeURIComponent(shareFull())+'" target="_blank" rel="noopener">'+WA_ICON+esc(t.shareWA)+'</a>'+
+      (navigator.share?'<button class="btn block" onclick="shareNative()">'+ic('share')+esc(t.shareMore)+'</button>':'')+
+      '<button class="btn block" onclick="copyLink()">'+ic('link')+esc(t.shareCopy)+'</button>'+
+    '</div>',{back:'showSettings()'});
+  loadQR().then(()=>{const b=$('qrbox');if(b)b.innerHTML=qrSvg(SHARE_URL)}).catch(()=>{const b=$('qrbox');if(b)b.innerHTML='<p class="qrcap">'+esc(t.offline)+'</p>'});
+}
+async function copyLink(){
+  try{await navigator.clipboard.writeText(SHARE_URL);toast(T().shareCopied)}catch(e){copyOut(SHARE_URL)}
+}
+async function shareNative(){
+  try{await navigator.share({title:'Memocab',text:T().shareMsg,url:SHARE_URL})}
+  catch(e){if(e&&e.name!=='AbortError')copyOut(shareFull())}
+}
+
 /* ---------- 启动 ---------- */
 (async()=>{
   const t0=performance.now();
@@ -2686,6 +2839,7 @@ function hideSplash(t0){
   if(welcomeWanted())showWelcome();
   const qv=new URLSearchParams(location.search).get('view');
   if(qv==='review'||qv==='add'){history.replaceState(null,'',location.pathname);openFromNotification(qv)}
+  else if(location.search)history.replaceState(null,'',location.pathname);   /* 例如分享链接的 ?from=share */
   hideSplash(t0);
   initCloud();
 
@@ -2697,9 +2851,7 @@ function hideSplash(t0){
   if(!db&&!storeHost&&!storeLocal)setTimeout(()=>toast(T().tNoStore),600);
   const tick=()=>{$('clock').textContent=stamp(new Date().toISOString())};
   tick();setInterval(tick,20000);
-  if(navigator.serviceWorker&&location.protocol.indexOf('http')===0){
-    try{navigator.serviceWorker.register('./sw.js').catch(()=>{})}catch(e){}
-  }
+  startUpdates();
 })();
 </script>
 </body>
