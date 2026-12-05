@@ -3,7 +3,7 @@
    - 其他档案：先用存好的（快），同时在背景拿新的
    - 页面会问「你是哪一版」，跟自己不一样就知道有新版（见 index.html 的 startUpdates）
    发布新版时：把 CACHE 和 index.html 的 SW_VERSION 改成同一个新数字。 */
-const CACHE = 'memocab-v37';
+const CACHE = 'memocab-v38';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './config.js',
                 './apple-touch-icon.png', './icon-192.png', './icon-512.png', './vendor/qrcode.js'];
 

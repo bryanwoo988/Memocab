@@ -1633,13 +1633,17 @@ function setThemeOf(g,k){
 
 /* ---------- 底部面板 ---------- */
 let sheetOnClose=null;
+/* 每一页记住滑到哪里：从子页面回来、或在同一页改了东西重画，都停在原来的位置，不会跳回最上面 */
+let sheetPage='',sheetScroll={};
 function sheet(title,body,opts){
   opts=opts||{};
-  const sh=$('sheet');
+  const sh=$('sheet'),wasOpen=sh.classList.contains('open'),page=opts.page||title;
+  if(wasOpen&&sheetPage)sheetScroll[sheetPage]=sh.scrollTop;else sheetScroll={};
   sh.innerHTML='<div class="grab"></div><div class="sh-h">'+
     (opts.back?'<button class="x" onclick="'+opts.back+'" aria-label="back">'+ic('back')+'</button>':'')+
     '<h3>'+title+'</h3><button class="x" onclick="closeSheet()" aria-label="'+esc(T().close)+'">'+ic('x')+'</button></div>'+body;
-  if(!sh.classList.contains('open'))sh.scrollTop=0;
+  sh.scrollTop=wasOpen?(sheetScroll[page]||0):0;
+  sheetPage=page;
   sheetOnClose=opts.onClose||null;
   sh.classList.add('open');$('scrim').classList.add('on');
   const f=opts.focus&&$(opts.focus);
@@ -2149,7 +2153,7 @@ function showSettings(){
       row(ic('share'),esc(t.shareRow),{onclick:'showShare()',sub:esc(t.shareRowSub),chev:1})+
       row(ic('help'),esc(t.helpTitle),{onclick:'showHelp(true)',chev:1})+
       row(ic('sparkle'),esc(t.whatsNewRow),{onclick:'showWhatsNew(true)',chev:1})+'</div>'+
-    '<p class="hint">'+esc(t.storeTitle)+'：'+esc(storageNote())+'</p>');
+    '<p class="hint">'+esc(t.storeTitle)+'：'+esc(storageNote())+'</p>',{page:'settings'});
 }
 $('me-btn').onclick=showSettings;
 function renderMe(){
@@ -2705,7 +2709,7 @@ function hideSplash(t0){
    正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
    换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
    ===================================================================== */
-const SW_VERSION='memocab-v37';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const SW_VERSION='memocab-v38';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
 const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
 let reloadingForUpdate=false;
 const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
