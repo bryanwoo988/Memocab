@@ -1,12 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // 每个人只能读写自己的资料 / everyone can only read and write their own data
-    match /users/{uid} {
+    // 每个人只能读写自己的资料（词条、装置、提醒设定都在 users/{自己的 uid} 底下）
+    // everyone can only read and write their own data
+    match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
-      match /entries/{entryId} {
-        allow read, write: if request.auth != null && request.auth.uid == uid;
-      }
     }
   }
 }

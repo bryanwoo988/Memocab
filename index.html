@@ -262,6 +262,18 @@ mark{background:var(--mark);color:var(--mark-ink);border-radius:4px;padding:0 2p
 .help p{margin:0;font-size:14px;line-height:1.55;color:var(--ink-2)}
 .help h4:first-child{margin-top:0}
 .mono-out{font-family:var(--mono);font-size:13px;min-height:200px}
+.remrow{display:flex;align-items:center;gap:12px}
+.remmain{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.remrow .rtime{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1.15}
+.remrow.off .rtime,.remrow.off small{opacity:.45}
+.switch{flex:none;width:52px;height:32px;border:0;border-radius:16px;background:var(--ink-3);opacity:.55;position:relative;padding:0;transition:background .2s,opacity .2s}
+.switch i{position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch.on{background:var(--good);opacity:1}.switch.on i{transform:translateX(20px)}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.days button{height:42px;border:0;border-radius:12px;background:var(--surface-2);font-weight:700;font-size:13px;color:var(--ink-2)}
+.days button.on{background:var(--accent);color:var(--on-accent)}
+input[type=time]{-webkit-appearance:none;appearance:none;width:100%;font:inherit;font-size:20px;font-weight:700;color:var(--ink);padding:10px 14px;border:1.5px solid transparent;border-radius:14px;background:var(--surface-2);outline:none;min-height:50px}
+.menu .acc,.menu .acc .mi{color:var(--accent)}
 .newfolder{display:flex;gap:8px;padding:10px 12px!important}
 .newfolder input{flex:1;min-width:0;background:var(--surface)}
 
@@ -654,6 +666,23 @@ const T=()=>I18N[lang];
 const I18N_EXT={
  zh:{
   addMeaning:'+ 补上意思',
+  secRemind:'提醒',remDevice:'这台装置的通知',remDeviceOn:'已开启，会在下面的时间提醒你',remDeviceOff:'还没开启',
+  remEnable:'开启',remDisable:'关闭这台装置的通知',remAdd:'新增提醒',remNew:'新增提醒',remEdit:'编辑提醒',
+  remKindReview:'复习提醒',remKindNew:'记新词提醒',remTime:'时间',remDays:'哪几天',
+  remOnlyDue:'有词要复习时才提醒',remAlways:'每次都提醒',
+  remOnlyDueHint:'到时间如果没有该复习的词，就不会打扰你。',remAlwaysHint:'不管有没有到期的词，到时间都会提醒。',
+  remNewHint:'到时间如果你今天还没记过新词，就提醒你。',
+  remSumReview:o=>'复习 · '+(o?'有词才提醒':'每次提醒'),remSumNew:'今天还没记新词时',
+  dEvery:'每天',dWork:'工作日',dWeekend:'周末',dNames:['日','一','二','三','四','五','六'],dPrefix:'周',
+  remTest:'发送测试通知',remTestSent:'已送出，几秒内会收到',remDevices:'收提醒的装置',remDevicesN:n=>n+' 台',
+  remDevThis:'这台装置',remDevRemove:'移除',remNoDevices:'还没有装置开启通知。',
+  remNeedLogin:'用 Google 登录后才能开启提醒（提醒由云端在你设的时间发送）。',
+  remNoKey:'提醒服务还没设置：照 README 的步骤部署云端提醒，并在 config.js 填入 VAPID_PUBLIC_KEY。',
+  remIOS:'iPhone / iPad 要先把 Memocab 加到主屏幕（Safari 分享 → 加入主屏幕），再从主屏幕的图示打开，才能开启通知。',
+  remUnsupported:'这个浏览器不支援推播通知。',
+  remDenied:'通知被关掉了。请到 系统设置 → 通知 → Memocab 打开，再回来按「开启」。',
+  remEnabled:'已开启通知',remDisabled:'已关闭这台装置的通知',remSaved:'提醒已更新',remDeleted:'已删除提醒',
+  remFail:'开启失败：',remPick1:'至少选一天',
   settings:'设置',account:'账号',signIn:'用 Google 登录',
   signInDesc:'登录后单词、文件夹、复习间隔都会存到云端，换手机或清掉浏览器都找得回来。',
   signOut:'退出登录',signOutAsk:'退出登录？这台装置上的单词会留着，不会删掉。',
@@ -695,6 +724,23 @@ const I18N_EXT={
   ]},
  ms:{
   addMeaning:'+ Tambah maksud',
+  secRemind:'Peringatan',remDevice:'Pemberitahuan peranti ini',remDeviceOn:'Dihidupkan — anda akan diingatkan pada masa di bawah',remDeviceOff:'Belum dihidupkan',
+  remEnable:'Hidupkan',remDisable:'Matikan pemberitahuan peranti ini',remAdd:'Tambah peringatan',remNew:'Peringatan baharu',remEdit:'Edit peringatan',
+  remKindReview:'Ulang kaji',remKindNew:'Catat perkataan baharu',remTime:'Masa',remDays:'Hari',
+  remOnlyDue:'Hanya bila ada yang perlu diulang',remAlways:'Sentiasa ingatkan',
+  remOnlyDueHint:'Jika tiada perkataan yang perlu diulang pada masa itu, anda tidak akan diganggu.',remAlwaysHint:'Diingatkan pada masa itu walaupun tiada perkataan yang tamat tempoh.',
+  remNewHint:'Diingatkan jika anda belum mencatat perkataan baharu hari ini.',
+  remSumReview:o=>'Ulang kaji · '+(o?'bila ada sahaja':'sentiasa'),remSumNew:'Jika belum catat hari ini',
+  dEvery:'Setiap hari',dWork:'Hari bekerja',dWeekend:'Hujung minggu',dNames:['Ahd','Isn','Sel','Rab','Kha','Jum','Sab'],dPrefix:'',
+  remTest:'Hantar pemberitahuan ujian',remTestSent:'Dihantar — akan tiba dalam beberapa saat',remDevices:'Peranti penerima',remDevicesN:n=>n+' peranti',
+  remDevThis:'Peranti ini',remDevRemove:'Buang',remNoDevices:'Belum ada peranti yang menghidupkan pemberitahuan.',
+  remNeedLogin:'Log masuk dengan Google untuk menghidupkan peringatan (ia dihantar dari awan pada masa yang anda tetapkan).',
+  remNoKey:'Perkhidmatan peringatan belum disediakan: ikut langkah README untuk deploy, dan isi VAPID_PUBLIC_KEY dalam config.js.',
+  remIOS:'Pada iPhone / iPad, tambah Memocab ke Skrin Utama dahulu (Safari Kongsi → Tambah ke Skrin Utama), kemudian buka dari ikon itu untuk menghidupkan pemberitahuan.',
+  remUnsupported:'Pelayar ini tidak menyokong pemberitahuan tolak.',
+  remDenied:'Pemberitahuan dimatikan. Buka Tetapan → Pemberitahuan → Memocab, kemudian tekan Hidupkan semula.',
+  remEnabled:'Pemberitahuan dihidupkan',remDisabled:'Pemberitahuan peranti ini dimatikan',remSaved:'Peringatan dikemas kini',remDeleted:'Peringatan dipadam',
+  remFail:'Gagal menghidupkan: ',remPick1:'Pilih sekurang-kurangnya satu hari',
   settings:'Tetapan',account:'Akaun',signIn:'Log masuk dengan Google',
   signInDesc:'Selepas log masuk, perkataan, folder dan selang ulang kaji disimpan di awan — selamat walaupun tukar telefon atau padam data pelayar.',
   signOut:'Log keluar',signOutAsk:'Log keluar? Perkataan pada peranti ini akan kekal.',
@@ -736,6 +782,23 @@ const I18N_EXT={
   ]},
  en:{
   addMeaning:'+ Add a meaning',
+  secRemind:'Reminders',remDevice:'Notifications on this device',remDeviceOn:'On — you’ll be reminded at the times below',remDeviceOff:'Off',
+  remEnable:'Turn on',remDisable:'Turn off notifications on this device',remAdd:'Add a reminder',remNew:'New reminder',remEdit:'Edit reminder',
+  remKindReview:'Review',remKindNew:'New words',remTime:'Time',remDays:'Days',
+  remOnlyDue:'Only when words are due',remAlways:'Always',
+  remOnlyDueHint:'If nothing is due at that time, you won’t be disturbed.',remAlwaysHint:'You’ll be reminded at that time even if nothing is due.',
+  remNewHint:'You’ll be reminded if you haven’t saved a new word yet today.',
+  remSumReview:o=>'Review · '+(o?'only when due':'always'),remSumNew:'If no new words yet today',
+  dEvery:'Every day',dWork:'Weekdays',dWeekend:'Weekends',dNames:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],dPrefix:'',
+  remTest:'Send a test notification',remTestSent:'Sent — it should arrive in a few seconds',remDevices:'Devices that get reminders',remDevicesN:n=>n+(n===1?' device':' devices'),
+  remDevThis:'This device',remDevRemove:'Remove',remNoDevices:'No device has notifications on yet.',
+  remNeedLogin:'Sign in with Google to turn on reminders (they’re sent from the cloud at the times you set).',
+  remNoKey:'The reminder service isn’t set up yet: deploy it as described in the README and add VAPID_PUBLIC_KEY to config.js.',
+  remIOS:'On iPhone / iPad, first add Memocab to your Home Screen (Safari Share → Add to Home Screen), then open it from that icon to turn on notifications.',
+  remUnsupported:'This browser doesn’t support push notifications.',
+  remDenied:'Notifications are blocked. Turn them on in Settings → Notifications → Memocab, then tap Turn on again.',
+  remEnabled:'Notifications are on',remDisabled:'Notifications off on this device',remSaved:'Reminder saved',remDeleted:'Reminder deleted',
+  remFail:'Couldn’t turn on: ',remPick1:'Pick at least one day',
   settings:'Settings',account:'Account',signIn:'Sign in with Google',
   signInDesc:'Once signed in, your words, folders and review intervals are kept in the cloud — safe if you switch phones or clear the browser.',
   signOut:'Sign out',signOutAsk:'Sign out? The words on this device stay here.',
@@ -1487,6 +1550,7 @@ const ICONS={
   sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   cards:'<rect x="3" y="7" width="13" height="14" rx="3"/><path d="M8 3h10a3 3 0 0 1 3 3v11"/>',
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
   db:'<ellipse cx="12" cy="5.5" rx="8" ry="2.5"/><path d="M4 5.5v13c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5v-13M4 12c0 1.4 3.6 2.5 8 2.5s8-1.1 8-2.5"/>'
 };
@@ -1575,6 +1639,7 @@ async function setLang(l){
   if(!I18N[l])return;
   lang=l;await setItem(LANGKEY,lang);
   applyLang();render();renderMe();syncStatus();
+  if(CL.user&&CL.db)CL.db.collection('users').doc(CL.user.uid).set({lang:lang},{merge:true}).catch(()=>{});
   if(sheetOpen())showSettings();
 }
 
@@ -1651,6 +1716,7 @@ function render(){
   $('c-active').textContent=entries.filter(e=>!e.deleted&&!e.archived).length;
   $('c-arch').textContent=entries.filter(e=>!e.deleted&&e.archived).length;
   const badge=$('c-due');badge.textContent=dueCount;badge.className=dueCount?'hot':'';
+  if(typeof updateBadge==='function')updateBadge(dueCount);
   $('searchbox').hidden=view==='review';
   $('empty-bin').hidden=!entries.some(e=>e.deleted);
   if(view==='review')renderReview();
@@ -2022,6 +2088,7 @@ function showSettings(){
     sec(t.theme)+'<div class="seg">'+[['auto',''],['light','☀︎ '],['dark','☾ ']].map(m=>
       '<button class="'+(m[0]===mode?'on':'')+'" onclick="setThemeMode(\''+m[0]+'\')">'+m[1]+esc(t[m[0]==='auto'?'themeAuto':m[0]==='light'?'themeLight':'themeDark'])+'</button>').join('')+'</div>'+
     '<p class="thh">'+esc(t.themeHint)+'</p>'+looks+
+    remindSection()+
     sec(t.data)+'<div class="menu">'+
       row(ic('dl'),esc(t.xls),{onclick:'exportXLS()',sub:esc(t.exportDesc),val:live||''})+
       row(ic('dl'),esc(t.csv),{onclick:'exportCSV()'})+
@@ -2196,13 +2263,19 @@ function startSync(){
       mergeFoldersFromEntries();
       if(r.sched){setItem(SCHEDKEY,JSON.stringify(r.sched)).then(loadSched).then(()=>render())}
       setItem(FOLDERKEY,JSON.stringify(folders));
+      if(Array.isArray(r.reminders)){reminders=r.reminders;saveReminders(false)}
       lsSet(PREFTKEY,String(r.updated));
       render();
+      if(sheetOpen()&&$('sheet').querySelector('.verc'))showSettings();
     }else if(!r||mine>String(r.updated||'')||!mine)pushPrefs();
   },e=>console.warn('[Memocab] prefs',e));
+  CL.devUnsub=CL.db.collection('users').doc(uid).collection('devices').onSnapshot(s=>{
+    CL.devices=s.docs.map(d=>Object.assign({id:d.id},d.data()));
+  },()=>{});
+  refreshPush();
 }
 function stopSync(){
-  if(CL.unsub)CL.unsub();if(CL.prefUnsub)CL.prefUnsub();
+  if(CL.unsub)CL.unsub();if(CL.prefUnsub)CL.prefUnsub();if(CL.devUnsub)CL.devUnsub();CL.devUnsub=null;CL.devices=[];
   CL.unsub=CL.prefUnsub=null;CL.remote={};CL.inflight={};CL.loaded=false;CL.err=null;
 }
 function mergeFoldersFromEntries(){
@@ -2213,7 +2286,8 @@ function pushPrefs(){
   if(!CL.user||!CL.db)return;
   const upd=lsGet(PREFTKEY)||new Date().toISOString();
   lsSet(PREFTKEY,upd);
-  CL.db.collection('users').doc(CL.user.uid).set({folders:folders.slice(),sched:clean(sched),updated:upd})
+  CL.db.collection('users').doc(CL.user.uid).set({folders:folders.slice(),sched:clean(sched),updated:upd,
+    reminders:clean(reminders),remind:reminders.some(r=>r.on),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,lang:lang},{merge:true})
     .catch(e=>console.warn('[Memocab] prefs push',e));
 }
 let pushTimer=null;
@@ -2271,6 +2345,200 @@ function syncStatus(){
 addEventListener('online',()=>{syncStatus();cloudPush()});addEventListener('offline',syncStatus);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&CL.db&&CL.user&&navigator.onLine)
   CL.db.disableNetwork().then(()=>CL.db.enableNetwork()).then(()=>cloudPush()).catch(()=>{})});
+
+/* =====================================================================
+   复习提醒（推播通知）
+   提醒设定跟着账号走（存在 users/{uid}.reminders）；每台装置要各自「开启」，
+   开启后把这台装置的推播地址存到 users/{uid}/devices/{装置id}。
+   云端每分钟检查一次，时间到了就发通知（见 functions/）。
+   ===================================================================== */
+const REMKEY='memocab:reminders',DEVKEY='memocab:device',PUSHKEY='memocab:push';
+let reminders=[];
+try{const r=JSON.parse(lsGet(REMKEY)||'[]');if(Array.isArray(r))reminders=r}catch(e){}
+function saveReminders(bump){lsSet(REMKEY,JSON.stringify(reminders));if(bump!==false)prefsChanged()}
+const deviceId=(()=>{let id=lsGet(DEVKEY);if(!id){id='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);lsSet(DEVKEY,id)}return id})();
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const pushOnHere=()=>lsGet(PUSHKEY)==='on'&&pushSupported()&&Notification.permission==='granted';
+function deviceLabel(){
+  const u=navigator.userAgent;
+  const dev=/iPhone/.test(u)?'iPhone':/iPad/.test(u)||isIOS&&/Mac/.test(u)?'iPad':/Android/.test(u)?'Android':/Mac/.test(u)?'Mac':/Windows/.test(u)?'Windows':/Linux/.test(u)?'Linux':'?';
+  const br=/EdgA?\//.test(u)?'Edge':/Firefox|FxiOS/.test(u)?'Firefox':/CriOS|Chrome/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'';
+  return dev+(br?' · '+br:'');
+}
+function b64ToBytes(b64){
+  const pad='='.repeat((4-b64.length%4)%4),s=atob((b64+pad).replace(/-/g,'+').replace(/_/g,'/'));
+  return Uint8Array.from(s,c=>c.charCodeAt(0));
+}
+const devRef=id=>CL.db.collection('users').doc(CL.user.uid).collection('devices').doc(id||deviceId);
+
+/* 按「开启」：一定要在按钮的点击里先问权限，iPhone 才会跳出询问 */
+async function enablePush(){
+  const t=T();
+  if(!CL.user||!window.VAPID_PUBLIC_KEY||!pushSupported())return showSettings();
+  let perm;
+  try{perm=await Notification.requestPermission()}catch(e){perm='denied'}
+  if(perm!=='granted'){toast(t.remDenied);return showSettings()}
+  try{
+    await subscribeHere(true);
+    lsSet(PUSHKEY,'on');
+    if(!reminders.length){reminders=[newReminder('review')];saveReminders()}
+    else pushPrefs();
+    toast(t.remEnabled);
+  }catch(e){console.error('[Memocab] push',e);toast(t.remFail+(e&&e.message||e))}
+  if(sheetOpen())showSettings();
+}
+async function subscribeHere(fresh){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  /* 金钥换过的话，旧的订阅不能用了 */
+  if(sub&&fresh&&sub.options&&sub.options.applicationServerKey){
+    const a=new Uint8Array(sub.options.applicationServerKey),b=b64ToBytes(window.VAPID_PUBLIC_KEY);
+    if(a.length!==b.length||a.some((x,i)=>x!==b[i])){await sub.unsubscribe().catch(()=>{});sub=null}
+  }
+  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ToBytes(window.VAPID_PUBLIC_KEY)});
+  await devRef().set({sub:JSON.parse(JSON.stringify(sub)),on:true,label:deviceLabel(),
+    tz:Intl.DateTimeFormat().resolvedOptions().timeZone,seen:new Date().toISOString()},{merge:true});
+}
+async function disablePush(){
+  lsSet(PUSHKEY,null);
+  try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)await sub.unsubscribe()}catch(e){}
+  if(CL.user)await devRef().delete().catch(()=>{});
+  if(navigator.clearAppBadge)navigator.clearAppBadge().catch(()=>{});
+  toast(T().remDisabled);
+  if(sheetOpen())showSettings();
+}
+/* 每次开 App：订阅地址偶尔会变，顺手更新；系统里把通知关掉了，就标成关闭 */
+function refreshPush(){
+  if(!CL.user||!window.VAPID_PUBLIC_KEY||lsGet(PUSHKEY)!=='on')return;
+  if(!pushSupported()||Notification.permission!=='granted'){lsSet(PUSHKEY,null);devRef().delete().catch(()=>{});return}
+  subscribeHere(false).catch(e=>console.warn('[Memocab] push refresh',e));
+}
+async function removeDevice(id){
+  if(id===deviceId)return disablePush();
+  await devRef(id).delete().catch(()=>{});
+  showDevices();
+}
+async function sendTest(){
+  try{
+    await CL.db.collection('users').doc(CL.user.uid).collection('pushTests').add({device:deviceId,lang:lang,at:new Date().toISOString()});
+    toast(T().remTestSent);
+  }catch(e){toast(e.message)}
+}
+
+function newReminder(kind){
+  return {id:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),on:true,kind:kind,
+    time:kind==='new'?'20:00':'21:00',days:[0,1,2,3,4,5,6],onlyIfDue:true};
+}
+const DAY_ORDER=[1,2,3,4,5,6,0];
+function daysLabel(days){
+  const t=T(),d=(days&&days.length?days:[0,1,2,3,4,5,6]).slice().sort();
+  const k=d.join('');
+  if(k==='0123456')return t.dEvery;
+  if(k==='12345')return t.dWork;
+  if(k==='06')return t.dWeekend;
+  return DAY_ORDER.filter(x=>d.indexOf(x)>=0).map(x=>t.dPrefix+t.dNames[x]).join(lang==='zh'?'、':', ');
+}
+function remRow(r){
+  const t=T();
+  return '<div class="remrow'+(r.on?'':' off')+'"><button type="button" class="remmain" onclick="showReminder(\''+r.id+'\')">'+
+    '<span class="mi">'+ic(r.kind==='new'?'edit':'cards')+'</span><span class="lbl"><b class="rtime">'+esc(r.time)+'</b>'+
+    '<small>'+esc(daysLabel(r.days))+' · '+esc(r.kind==='new'?t.remSumNew:t.remSumReview(r.onlyIfDue!==false))+'</small></span></button>'+
+    '<button type="button" class="switch'+(r.on?' on':'')+'" role="switch" aria-checked="'+r.on+'" onclick="toggleReminder(\''+r.id+'\')"><i></i></button></div>';
+}
+function toggleReminder(id){
+  const r=reminders.find(x=>x.id===id);if(!r)return;
+  r.on=!r.on;saveReminders();showSettings();
+}
+function remindSection(){
+  const t=T();
+  let h=sec(t.secRemind);
+  if(!CL.cfg||!window.VAPID_PUBLIC_KEY)return h+'<div class="menu">'+row(ic('clock'),esc(t.secRemind),{sub:esc(t.remNoKey)})+'</div>';
+  if(!CL.user)return h+'<div class="menu">'+row(ic('clock'),esc(t.secRemind),{sub:esc(t.remNeedLogin)})+'</div>';
+  const here=pushOnHere();
+  let dev;
+  if(!pushSupported())dev=row(ic('cloudoff'),esc(t.remDevice),{sub:esc(isIOS?t.remIOS:t.remUnsupported)});
+  else if(here)dev='<div class="remrow"><div class="remmain"><span class="mi">'+ic('bell')+'</span><span class="lbl">'+esc(t.remDevice)+'<small>'+esc(t.remDeviceOn)+'</small></span></div>'+
+    '<button type="button" class="switch on" role="switch" aria-checked="true" onclick="disablePush()" aria-label="'+esc(t.remDisable)+'"><i></i></button></div>';
+  else dev='<div class="remrow"><div class="remmain"><span class="mi">'+ic('bell')+'</span><span class="lbl">'+esc(t.remDevice)+'<small>'+
+    esc(typeof Notification!=='undefined'&&Notification.permission==='denied'?t.remDenied:t.remDeviceOff)+'</small></span></div>'+
+    '<button type="button" class="btn sm primary" onclick="enablePush()">'+esc(t.remEnable)+'</button></div>';
+  h+='<div class="menu">'+dev+'</div>';
+  h+='<div class="menu" style="margin-top:10px">'+reminders.map(remRow).join('')+
+    row(ic('plus'),esc(t.remAdd),{onclick:"showReminder('')",cls:'acc'})+'</div>';
+  const n=(CL.devices||[]).length;
+  h+='<div class="menu" style="margin-top:10px">'+
+    (here?row(ic('sparkle'),esc(t.remTest),{onclick:'sendTest()'}):'')+
+    row(ic('cards'),esc(t.remDevices),{onclick:'showDevices()',val:esc(t.remDevicesN(n)),chev:1})+'</div>';
+  return h;
+}
+
+/* 新增 / 编辑一个提醒 */
+let RD=null;
+function showReminder(id){
+  const t=T(),cur=reminders.find(x=>x.id===id);
+  RD=cur?JSON.parse(JSON.stringify(cur)):newReminder('review');
+  RD.isNew=!cur;
+  drawReminder();
+}
+function drawReminder(){
+  const t=T(),r=RD;
+  sheet(esc(r.isNew?t.remNew:t.remEdit),
+    '<div class="seg" id="rk">'+
+      '<button type="button" data-k="review" class="'+(r.kind!=='new'?'on':'')+'">'+esc(t.remKindReview)+'</button>'+
+      '<button type="button" data-k="new" class="'+(r.kind==='new'?'on':'')+'">'+esc(t.remKindNew)+'</button></div>'+
+    '<label class="field" style="margin-top:16px"><span>'+esc(t.remTime)+'</span><input type="time" id="r-time" value="'+esc(r.time)+'"></label>'+
+    '<div class="field"><span>'+esc(t.remDays)+'</span><div class="days" id="r-days">'+DAY_ORDER.map(d=>
+      '<button type="button" data-d="'+d+'" class="'+(r.days.indexOf(d)>=0?'on':'')+'">'+esc(t.dNames[d])+'</button>').join('')+'</div></div>'+
+    (r.kind==='new'
+      ? '<p class="hint">'+esc(t.remNewHint)+'</p>'
+      : '<div class="seg sm" id="rc"><button type="button" data-c="1" class="'+(r.onlyIfDue!==false?'on':'')+'">'+esc(t.remOnlyDue)+'</button>'+
+        '<button type="button" data-c="0" class="'+(r.onlyIfDue===false?'on':'')+'">'+esc(t.remAlways)+'</button></div>'+
+        '<p class="hint">'+esc(r.onlyIfDue!==false?t.remOnlyDueHint:t.remAlwaysHint)+'</p>')+
+    '<div class="row2">'+(r.isNew?'<button class="btn" onclick="showSettings()">'+esc(t.cancel)+'</button>'
+      :'<button class="btn danger" onclick="deleteReminder()">'+esc(t.del)+'</button>')+
+    '<button class="btn primary" onclick="saveReminder()">'+esc(t.save)+'</button></div>',{back:'showSettings()'});
+  const keep=()=>{const v=$('r-time').value;if(v)RD.time=v};
+  $('rk').onclick=ev=>{const b=ev.target.closest('[data-k]');if(!b)return;keep();RD.kind=b.dataset.k;drawReminder()};
+  $('r-days').onclick=ev=>{const b=ev.target.closest('[data-d]');if(!b)return;
+    const d=+b.dataset.d,i=RD.days.indexOf(d);if(i>=0)RD.days.splice(i,1);else RD.days.push(d);b.classList.toggle('on',i<0)};
+  const rc=$('rc');if(rc)rc.onclick=ev=>{const b=ev.target.closest('[data-c]');if(!b)return;keep();RD.onlyIfDue=b.dataset.c==='1';drawReminder()};
+}
+function saveReminder(){
+  const t=T(),v=$('r-time').value;
+  if(!/^\d{2}:\d{2}$/.test(v))return;
+  if(!RD.days.length){toast(t.remPick1);return}
+  const r={id:RD.id,on:true,kind:RD.kind,time:v,days:RD.days.slice().sort(),onlyIfDue:RD.kind==='new'?true:RD.onlyIfDue!==false};
+  const i=reminders.findIndex(x=>x.id===r.id);
+  if(i>=0)reminders[i]=r;else reminders.push(r);
+  reminders.sort((a,b)=>a.time<b.time?-1:1);
+  saveReminders();toast(t.remSaved);showSettings();
+}
+function deleteReminder(){
+  reminders=reminders.filter(x=>x.id!==RD.id);
+  saveReminders();toast(T().remDeleted);showSettings();
+}
+function showDevices(){
+  const t=T(),list=CL.devices||[];
+  sheet(esc(t.remDevices),list.length?'<div class="menu">'+list.map(d=>
+    '<div><span class="mi">'+ic('bell')+'</span><span class="lbl">'+esc(d.label||'?')+(d.id===deviceId?' · '+esc(t.remDevThis):'')+
+    '<small>'+esc((d.seen||'').slice(0,10))+'</small></span><button type="button" class="btn sm danger" onclick="removeDevice(\''+esc(d.id)+'\')">'+esc(t.remDevRemove)+'</button></div>').join('')+'</div>'
+    :'<p class="hint">'+esc(t.remNoDevices)+'</p>',{back:'showSettings()'});
+}
+/* 主画面图标上的数字（有开通知的话） */
+function updateBadge(n){
+  if(!navigator.setAppBadge||!pushOnHere())return;
+  (n>0?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{});
+}
+/* 从通知点进来：?view=review 或 ?view=add */
+function openFromNotification(v){
+  if(sheetOpen())closeSheet();
+  if(v==='add'){setView('active');setTimeout(()=>$('field-text').focus(),100)}
+  else setView('review');
+}
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',ev=>{
+  if(ev.data&&ev.data.type==='open-view')openFromNotification(ev.data.view);
+});
 
 /* 同一时间只开一个 Google 登录窗口。主画面 App 里不能用整页跳转，所以先用弹窗。 */
 async function signIn(){
@@ -2401,6 +2669,8 @@ function hideSplash(t0){
   syncTabs();render();
 
   if(welcomeWanted())showWelcome();
+  const qv=new URLSearchParams(location.search).get('view');
+  if(qv==='review'||qv==='add'){history.replaceState(null,'',location.pathname);openFromNotification(qv)}
   hideSplash(t0);
   initCloud();
 

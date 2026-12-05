@@ -5,6 +5,11 @@
 // Google sign-in and cloud sync. (See README.md)
 window.FIREBASE_CONFIG = null;
 
+// ── 复习提醒 / Reminders ─────────────────────────────────────────
+// Web Push 的公开金钥（VAPID public key）。留空 = 不开放提醒功能。产生方法见 README.md。
+// The VAPID public key for web push. Leave null to hide reminders. See README.md.
+window.VAPID_PUBLIC_KEY = null;
+
 /* 例 / Example:
 window.FIREBASE_CONFIG = {
   apiKey: "AIza...",

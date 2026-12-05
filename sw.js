@@ -1,7 +1,7 @@
 /* Memocab service worker
    HTML 走「先连网、失败才用快取」，所以推上 GitHub 之后重开一次就是新版；
    图示之类不会变的档案走「先快取」，开启速度快，离线也能用。 */
-const CACHE = 'memocab-v33';
+const CACHE = 'memocab-v34';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './config.js',
                 './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 
@@ -64,4 +64,37 @@ self.addEventListener('fetch', e => {
       })
     )
   );
+});
+
+/* ---------- 提醒通知 ----------
+   云端在你设的时间送来一则推播：{title, body, view, badge, tag}
+   iPhone 规定每则推播都一定要显示通知，所以这里不管内容都会显示。 */
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = {body: e.data ? e.data.text() : ''}; }
+  const jobs = [self.registration.showNotification(d.title || 'Memocab', {
+    body: d.body || '', icon: './icon-192.png', badge: './icon-192.png',
+    tag: d.tag || 'memocab', renotify: true, data: {view: d.view || 'review'}
+  })];
+  /* 主画面图标上的红色数字 = 该复习的数量 */
+  if (typeof d.badge === 'number' && self.navigator && self.navigator.setAppBadge) {
+    jobs.push((d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => {}));
+  }
+  e.waitUntil(Promise.all(jobs));
+});
+
+/* 点通知：App 开着就切过去，没开就打开，直接到「复习」（或记新词） */
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const view = (e.notification.data && e.notification.data.view) || 'review';
+  const url = new URL('./?view=' + view, self.registration.scope).href;
+  e.waitUntil(clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    for (const c of list) {
+      if (c.url.indexOf(self.registration.scope) === 0) {
+        c.postMessage({type: 'open-view', view: view});
+        return c.focus();
+      }
+    }
+    return clients.openWindow(url);
+  }));
 });
