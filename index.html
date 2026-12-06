@@ -2727,7 +2727,7 @@ function hideSplash(t0){
    正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
    换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
    ===================================================================== */
-const SW_VERSION='memocab-v40';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const SW_VERSION='memocab-v41';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
 const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
 let reloadingForUpdate=false;
 const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
@@ -2759,8 +2759,11 @@ function imeDebugToggle(){
   if(box){box.remove();window.__imedbg=false;toast('IME debug off');return}
   box=document.createElement('pre');box.id='imedbg';
   box.style.cssText='position:fixed;z-index:99999;left:4px;right:4px;top:calc(env(safe-area-inset-top) + 4px);max-height:38vh;overflow:hidden;margin:0;padding:6px 8px;background:rgba(0,0,0,.82);color:#7f7;font:10.5px/1.35 ui-monospace,Menlo,monospace;border-radius:10px;pointer-events:none;white-space:pre-wrap;word-break:break-all';
+  const pre=document.createElement('div');
+  box.innerHTML='<a href="./ime-test.html" style="pointer-events:auto;float:right;color:#fff;background:#5a44c8;border-radius:8px;padding:4px 8px;text-decoration:none;font-weight:700">测试页 →</a>';
+  box.appendChild(pre);
   document.body.appendChild(box);window.__imedbg=true;
-  const lines=[],put=s=>{lines.push(s);if(lines.length>22)lines.shift();box.textContent=lines.join('\n')};
+  const lines=[],put=s=>{lines.push(s);if(lines.length>22)lines.shift();pre.textContent=lines.join('\n')};
   const q=v=>v==null?'-':JSON.stringify(v);
   const who=el=>el&&el.id?('#'+el.id):(el&&el.tagName||'?');
   const isTxt=el=>el&&/^(TEXTAREA|INPUT)$/.test(el.tagName);

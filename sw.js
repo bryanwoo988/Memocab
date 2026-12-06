@@ -3,7 +3,7 @@
    - 其他档案：先用存好的（快），同时在背景拿新的
    - 页面会问「你是哪一版」，跟自己不一样就知道有新版（见 index.html 的 startUpdates）
    发布新版时：把 CACHE 和 index.html 的 SW_VERSION 改成同一个新数字。 */
-const CACHE = 'memocab-v40';
+const CACHE = 'memocab-v41';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.svg', './config.js',
                 './apple-touch-icon.png', './icon-192.png', './icon-512.png', './vendor/qrcode.js'];
 
@@ -27,6 +27,9 @@ self.addEventListener('fetch', e => {
   if (u.origin !== self.location.origin) return;
   const keep = key => r => { if (r.ok) { const c = r.clone(); caches.open(CACHE).then(x => x.put(key, c)).catch(() => {}); } return r; };
 
+  const scope = new URL(self.registration.scope);
+  const isApp = u.pathname === scope.pathname || u.pathname === scope.pathname + 'index.html';
+  if (req.mode === 'navigate' && !isApp) return;   /* 例如 ime-test.html：直接走网络，不要存成首页 */
   if (req.mode === 'navigate') {
     const key = new Request(new URL('./', self.registration.scope).href);
     const net = fetch(req.url, {cache: 'no-cache', credentials: 'same-origin'}).then(r => r.ok ? keep(key)(r) : Promise.reject(r));
