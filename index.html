@@ -430,7 +430,7 @@ const LEGACY_KEY='wordslip:entries';   // 旧版 localStorage 的资料，开机
 const MIRROR_KEY='memocab:mirror';     // 影子副本，IndexedDB 万一被清掉时用来救援
 const LANGKEY='memocab:lang';
 const VERKEY='memocab:seen-version';
-const APP_VERSION='2026.12.05.2';   /* 每次要通知用户新功能时改这个日期 */
+const APP_VERSION='2026.12.06.1';   /* 每次要通知用户新功能时改这个日期 */
 const SCHEDKEY='memocab:sched';
 const DEFAULT_SCHED={mode:'auto',
   auto:{again:{n:10,u:'m'},first:{n:1,u:'d'},second:{n:6,u:'d'}},
@@ -750,6 +750,7 @@ const I18N_EXT={
    ['导出 / 还原','设置 → 资料。导出 Excel 或 CSV 当备份；「还原」可以把导出的档案读回来，用内容比对合并，不会重复。']
   ],
   whatsNew:[
+   ['中文输入修好了','编辑单词时用拼音打中文，不会再打不出字了。'],
    ['复习提醒','设置 → 提醒：设定每天几点提醒你复习，或今天还没记新词时提醒你。iPhone 要先「加入主屏幕」。'],
    ['推荐给朋友','设置 → 推荐给朋友：有二维码，也可以一键分享到 WhatsApp。'],
    ['自动更新','有新版本时会自动换好；正在用的话，底部会出现「有新版本 · 更新」。'],
@@ -815,6 +816,7 @@ const I18N_EXT={
    ['Eksport / Pulih','Tetapan → Data. Eksport Excel atau CSV sebagai sandaran; Pulih membaca fail itu semula dan menggabungkannya tanpa pendua.']
   ],
   whatsNew:[
+   ['Taip Cina dibaiki','Menaip Cina dengan pinyin semasa mengedit kini berfungsi seperti biasa.'],
    ['Peringatan ulang kaji','Tetapan → Peringatan: pilih masa untuk diingatkan ulang kaji, atau bila belum catat perkataan baharu hari ini. Di iPhone, “Tambah ke Skrin Utama” dahulu.'],
    ['Kongsi dengan kawan','Tetapan → Kongsi dengan kawan: kod QR, atau kongsi terus ke WhatsApp.'],
    ['Kemas kini automatik','Versi baharu dipasang sendiri; jika anda sedang guna, “Versi baharu · Kemas kini” muncul di bawah.'],
@@ -880,6 +882,7 @@ const I18N_EXT={
    ['Export / Restore','Settings → Data. Export to Excel or CSV as a backup; Restore reads that file back and merges it without duplicates.']
   ],
   whatsNew:[
+   ['Chinese typing fixed','Typing Chinese with pinyin while editing a word works properly again.'],
    ['Review reminders','Settings → Reminders: pick times to be reminded to review, or when you haven’t added a word today. On iPhone, “Add to Home Screen” first.'],
    ['Tell a friend','Settings → Tell a friend: a QR code, or share straight to WhatsApp.'],
    ['Automatic updates','New versions install themselves; if you’re in the middle of something, “New version · Update” shows at the bottom.'],
@@ -1020,7 +1023,19 @@ function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function hl(s,q){const t=esc(s);if(!q)return t;return t.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')}
 let toastTimer;
 function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2400)}
-function autoGrow(el){el.style.height='auto';el.style.height=el.scrollHeight+'px'}
+/* 打拼音/注音时（组字中）不能动输入框高度：iOS 一改高度就会把还没选字的拼音打断。 */
+function autoGrow(el){
+  if(!el||el._ime)return;
+  const h=el.style.height;
+  if(el.scrollHeight>el.clientHeight){el.style.height=el.scrollHeight+'px';return}
+  el.style.height='auto';const want=el.scrollHeight+'px';
+  if(want!==h)el.style.height=want;else el.style.height=h;
+}
+function imeAware(el,fn){
+  el.addEventListener('compositionstart',()=>{el._ime=true});
+  el.addEventListener('compositionend',()=>{el._ime=false;setTimeout(()=>fn({target:el}),0)});
+  el.addEventListener('input',e=>{if(e.isComposing||el._ime)return;fn(e)});
+}
 function isDue(e){return !e.deleted && !e.archived && new Date(e.due).getTime()<=Date.now()}
 const TRASH_DAYS=30;
 function daysLeft(e){
@@ -1702,7 +1717,7 @@ async function setLang(l){
 function setType(t){type=t;$('t-word').setAttribute('aria-pressed',t==='word');$('t-sentence').setAttribute('aria-pressed',t==='sentence')}
 $('t-word').onclick=()=>{manualType=true;setType('word')};
 $('t-sentence').onclick=()=>{manualType=true;setType('sentence')};
-$('field-text').addEventListener('input',e=>{
+imeAware($('field-text'),e=>{
   autoGrow(e.target);
   $('save').disabled=!e.target.value.trim();
   if(!manualType){
@@ -1710,7 +1725,8 @@ $('field-text').addEventListener('input',e=>{
     setType(words>=4?'sentence':'word');
   }
 });
-$('field-meaning').addEventListener('input',e=>autoGrow(e.target));
+imeAware($('field-meaning'),e=>autoGrow(e.target));
+$('field-text').addEventListener('input',e=>{$('save').disabled=!e.target.value.trim()});
 $('field-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();add()}});
 $('field-meaning').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();add()}});
 
@@ -1959,7 +1975,7 @@ function showEdit(e){
       '<button type="button" data-t="sentence" aria-pressed="'+(e.type==='sentence')+'">'+esc(t.sentence)+'</button></div>'+
     '<div class="row2"><button class="btn" onclick="closeSheet()">'+esc(t.cancel)+'</button>'+
     '<button class="btn primary" onclick="saveEdit(\''+e.id+'\')">'+esc(t.save)+'</button></div>',{focus:'e-meaning'});
-  ['e-text','e-meaning'].forEach(id=>{const el=$(id);autoGrow(el);el.oninput=()=>autoGrow(el)});
+  ['e-text','e-meaning'].forEach(id=>{const el=$(id);autoGrow(el);imeAware(el,()=>autoGrow(el))});
   $('e-type').onclick=ev=>{const b=ev.target.closest('button[data-t]');if(!b)return;
     $('e-type').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
 }
@@ -2711,7 +2727,7 @@ function hideSplash(t0){
    正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
    换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
    ===================================================================== */
-const SW_VERSION='memocab-v38';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const SW_VERSION='memocab-v39';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
 const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
 let reloadingForUpdate=false;
 const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
