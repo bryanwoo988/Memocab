@@ -158,7 +158,35 @@ textarea::placeholder,input::placeholder{color:var(--ink-3)}
 .tabs b{font-size:12px;font-weight:700;color:var(--ink-3);background:var(--surface-2);border-radius:9px;padding:1px 7px;min-width:22px}
 .tabs button[aria-selected="true"] b{background:var(--accent-soft);color:var(--accent)}
 .tabs b.hot{background:var(--bad)!important;color:#fff!important}
-.searchbox{position:relative;margin-bottom:14px}
+.searchbox{position:relative;margin-bottom:14px;display:flex;gap:8px}
+.searchbox input{flex:1;min-width:0}
+.selbtn{flex:none;border:0;border-radius:14px;padding:0 16px;background:var(--surface);box-shadow:var(--shadow-sm);color:var(--accent);font:inherit;font-weight:700;font-size:15px}
+/* ---------- 多选 ---------- */
+.entry .ck{display:none}
+body.selecting .entry{position:relative;padding-left:52px;cursor:pointer;transition:box-shadow .15s,background .15s}
+body.selecting .entry .ck{display:grid;place-items:center;position:absolute;left:14px;top:16px;width:26px;height:26px;border-radius:50%;border:2px solid var(--ink-3);color:transparent}
+body.selecting .entry.picked{box-shadow:0 0 0 2px var(--accent),var(--shadow-sm)}
+body.selecting .entry.picked .ck{background:var(--accent);border-color:var(--accent);color:var(--on-accent,#fff)}
+body.selecting .entry .ck svg{width:16px;height:16px}
+body.selecting .entry .e-acts,body.selecting .entry .ib,body.selecting .entry .btnlink{pointer-events:none}
+body.selecting .entry .e-acts{visibility:hidden}
+body.selecting main{padding-bottom:calc(env(safe-area-inset-bottom) + 120px)}
+@media (hover:none){.entry{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}
+.entry.press{transform:scale(.98);transition:transform .2s}
+#selhead,#selbar{position:fixed;z-index:1000;left:0;right:0;background:var(--surface);box-shadow:var(--shadow);display:none}
+body.selecting #selhead,body.selecting #selbar{display:flex}
+#selhead{top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;align-items:center;gap:8px}
+#selhead b{flex:1;text-align:center;font-size:16px}
+#selhead button{border:0;background:none;font:inherit;font-weight:700;color:var(--accent);padding:8px 10px;min-width:72px}
+#selhead #sel-cancel{text-align:left}#selhead #sel-all{text-align:right}
+#selbar{bottom:0;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);justify-content:space-around;border-radius:22px 22px 0 0}
+#selbar button{flex:1;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px}
+#selbar button.danger{color:var(--bad)}
+#selbar button:disabled{opacity:.35}
+@media (min-width:760px){#selbar{left:50%;right:auto;width:480px;margin-left:-240px;bottom:16px;border-radius:22px;padding-bottom:8px}}
+body.selecting #sel-btn{display:none}
+#toast.act{pointer-events:auto}
+#toast .tundo{border:0;background:none;color:var(--accent-soft);font:inherit;font-weight:800;margin-left:12px;padding:0;text-decoration:underline}
 .searchbox svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--ink-3);pointer-events:none}
 .searchbox input{padding-left:44px;background:var(--surface);box-shadow:var(--shadow-sm)}
 .viewhead{display:flex;align-items:center;gap:10px;margin:18px 0 12px}
@@ -413,7 +441,7 @@ document.getElementById('sp-s').textContent=T[0];document.getElementById('sp-b')
     <h2 id="trash-title"></h2>
     <button class="btn sm danger" id="empty-bin" type="button"></button>
   </div>
-  <div class="searchbox" id="searchbox"><span id="search-ic"></span><input id="search" type="search" autocomplete="off"></div>
+  <div class="searchbox" id="searchbox"><span id="search-ic"></span><input id="search" type="search" autocomplete="off"><button class="selbtn" id="sel-btn" type="button"></button></div>
   <main id="list"></main>
 </div>
 </div>
@@ -421,6 +449,8 @@ document.getElementById('sp-s').textContent=T[0];document.getElementById('sp-b')
 <div id="scrim"></div>
 <div id="sheet" role="dialog" aria-modal="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="selhead"><button id="sel-cancel" type="button"></button><b id="sel-count"></b><button id="sel-all" type="button"></button></div>
+<div id="selbar"></div>
 <div id="upd" role="status"></div>
 <input type="file" id="file-input" accept=".xlsx,.csv,.json" style="display:none">
 
@@ -430,7 +460,7 @@ const LEGACY_KEY='wordslip:entries';   // 旧版 localStorage 的资料，开机
 const MIRROR_KEY='memocab:mirror';     // 影子副本，IndexedDB 万一被清掉时用来救援
 const LANGKEY='memocab:lang';
 const VERKEY='memocab:seen-version';
-const APP_VERSION='2026.12.06.1';   /* 每次要通知用户新功能时改这个日期 */
+const APP_VERSION='2026.12.06.2';   /* 每次要通知用户新功能时改这个日期 */
 const SCHEDKEY='memocab:sched';
 const DEFAULT_SCHED={mode:'auto',
   auto:{again:{n:10,u:'m'},first:{n:1,u:'d'},second:{n:6,u:'d'}},
@@ -439,6 +469,7 @@ let sched=JSON.parse(JSON.stringify(DEFAULT_SCHED));
 const DB_NAME='memocab', STORE='entries', DB_VER=1;
 const DAY=86400000;
 let entries=[], view='active', manualType=false, type='word';
+let sel=null;   /* 多选：null = 没在选；Set = 选中的 id */
 let queue=[], revealed=false, lang='zh', db=null;
 let folders=[], activeFolder=null;  // null = show all
 let storeHost=false, storeLocal=false;   // 目前哪些储存管道可用
@@ -695,6 +726,11 @@ const I18N_EXT={
  zh:{
   shareRow:'推荐给朋友',shareRowSub:'二维码 · WhatsApp · 复制链接',shareTitle:'推荐给朋友',shareScan:'用手机相机扫一下就能打开',
   sharePreview:'朋友会收到：',shareWA:'分享到 WhatsApp',shareMore:'其他分享方式…',shareCopy:'复制链接',shareCopied:'链接已复制',
+  selBtn:'选择',selCount:n=>n?'已选 '+n+' 个':'选择卡片',selAll:'全选',selNone:'全不选',selCancel:'取消',
+  selArchive:'归档',selMove:'移到文件夹',selBack:'移回在用',selReset:'重新复习',selDel:'删除',selUntrash:'还原',selPurge:'永久删除',selUndo:'撤销',
+  tSelDel:n=>'已删除 '+n+' 个',tSelArch:n=>'已归档 '+n+' 个',tSelMoved:(n,f)=>'已把 '+n+' 个移到「'+f+'」',tSelBack:n=>'已把 '+n+' 个移回在用',
+  tSelReset:n=>n+' 个已排进复习',tSelUntrash:n=>'已还原 '+n+' 个',tSelPurged:n=>'已永久删除 '+n+' 个',tUndone:'已撤销',
+  cSelPurge:n=>'永久删除这 '+n+' 个？删了就救不回来。',
   shareMsg:'我最近在用 Memocab 记单词 📖\n遇到新词就随手记下来，加上自己的注解，到时间它会提醒我复习。免费、不用下载，打开网页就能用，你也试试 👇',
   updReady:'有新版本',updNow:'更新',updDone:'已更新到新版本',verLatest:'已是最新',verChecking:'检查中…',verUpdate:'有新版本 · 更新',verNone:'已是最新版本',
   addMeaning:'+ 补上意思',
@@ -750,6 +786,7 @@ const I18N_EXT={
    ['导出 / 还原','设置 → 资料。导出 Excel 或 CSV 当备份；「还原」可以把导出的档案读回来，用内容比对合并，不会重复。']
   ],
   whatsNew:[
+   ['一次选很多张','按「选择」或长按卡片，可以一次归档、移动、删除，或让它们重新复习。'],
    ['中文输入修好了','编辑单词时用拼音打中文，不会再打不出字了。'],
    ['复习提醒','设置 → 提醒：设定每天几点提醒你复习，或今天还没记新词时提醒你。iPhone 要先「加入主屏幕」。'],
    ['推荐给朋友','设置 → 推荐给朋友：有二维码，也可以一键分享到 WhatsApp。'],
@@ -761,6 +798,11 @@ const I18N_EXT={
  ms:{
   shareRow:'Kongsi dengan kawan',shareRowSub:'Kod QR · WhatsApp · Salin pautan',shareTitle:'Kongsi dengan kawan',shareScan:'Imbas dengan kamera telefon untuk buka',
   sharePreview:'Kawan anda akan terima:',shareWA:'Kongsi ke WhatsApp',shareMore:'Cara lain untuk kongsi…',shareCopy:'Salin pautan',shareCopied:'Pautan disalin',
+  selBtn:'Pilih',selCount:n=>n?n+' dipilih':'Pilih kad',selAll:'Pilih semua',selNone:'Nyahpilih',selCancel:'Batal',
+  selArchive:'Arkib',selMove:'Alih ke folder',selBack:'Kembali ke Aktif',selReset:'Ulang kaji semula',selDel:'Padam',selUntrash:'Pulih',selPurge:'Padam terus',selUndo:'Buat asal',
+  tSelDel:n=>n+' dipadam',tSelArch:n=>n+' diarkibkan',tSelMoved:(n,f)=>n+' dialih ke “'+f+'”',tSelBack:n=>n+' dikembalikan ke Aktif',
+  tSelReset:n=>n+' akan diulang kaji semula',tSelUntrash:n=>n+' dipulihkan',tSelPurged:n=>n+' dipadam terus',tUndone:'Dibuat asal',
+  cSelPurge:n=>'Padam terus '+n+' item ini? Tidak boleh dibuat asal.',
   shareMsg:'Saya sedang guna Memocab untuk catat perkataan baharu 📖\nCatat perkataan dengan nota sendiri, dan ia akan ingatkan saya bila tiba masa ulang kaji. Percuma, tak perlu muat turun — buka sahaja pautan ini 👇',
   updReady:'Versi baharu tersedia',updNow:'Kemas kini',updDone:'Dikemas kini ke versi baharu',verLatest:'Terkini',verChecking:'Menyemak…',verUpdate:'Kemas kini',verNone:'Anda sudah guna versi terkini',
   addMeaning:'+ Tambah maksud',
@@ -816,6 +858,7 @@ const I18N_EXT={
    ['Eksport / Pulih','Tetapan → Data. Eksport Excel atau CSV sebagai sandaran; Pulih membaca fail itu semula dan menggabungkannya tanpa pendua.']
   ],
   whatsNew:[
+   ['Pilih banyak sekaligus','Tekan “Pilih” atau tekan lama pada kad untuk arkib, alih, padam atau ulang kaji semula sekaligus.'],
    ['Taip Cina dibaiki','Menaip Cina dengan pinyin semasa mengedit kini berfungsi seperti biasa.'],
    ['Peringatan ulang kaji','Tetapan → Peringatan: pilih masa untuk diingatkan ulang kaji, atau bila belum catat perkataan baharu hari ini. Di iPhone, “Tambah ke Skrin Utama” dahulu.'],
    ['Kongsi dengan kawan','Tetapan → Kongsi dengan kawan: kod QR, atau kongsi terus ke WhatsApp.'],
@@ -827,6 +870,11 @@ const I18N_EXT={
  en:{
   shareRow:'Tell a friend',shareRowSub:'QR code · WhatsApp · Copy link',shareTitle:'Tell a friend',shareScan:'Scan with a phone camera to open',
   sharePreview:'Your friend will get:',shareWA:'Share on WhatsApp',shareMore:'More ways to share…',shareCopy:'Copy link',shareCopied:'Link copied',
+  selBtn:'Select',selCount:n=>n?n+' selected':'Select cards',selAll:'Select all',selNone:'Deselect all',selCancel:'Cancel',
+  selArchive:'Archive',selMove:'Move to folder',selBack:'Back to Active',selReset:'Review again',selDel:'Delete',selUntrash:'Restore',selPurge:'Delete forever',selUndo:'Undo',
+  tSelDel:n=>n+' deleted',tSelArch:n=>n+' archived',tSelMoved:(n,f)=>n+' moved to “'+f+'”',tSelBack:n=>n+' moved back to Active',
+  tSelReset:n=>n+' added back to review',tSelUntrash:n=>n+' restored',tSelPurged:n=>n+' deleted for good',tUndone:'Undone',
+  cSelPurge:n=>'Delete these '+n+' for good? This cannot be undone.',
   shareMsg:'I’ve been using Memocab to keep track of new words 📖\nJot down a word with your own notes, and it reminds you when it’s time to review. Free, nothing to install — just open the link 👇',
   updReady:'New version available',updNow:'Update',updDone:'Updated to the new version',verLatest:'Up to date',verChecking:'Checking…',verUpdate:'Update',verNone:'You have the latest version',
   addMeaning:'+ Add a meaning',
@@ -882,6 +930,7 @@ const I18N_EXT={
    ['Export / Restore','Settings → Data. Export to Excel or CSV as a backup; Restore reads that file back and merges it without duplicates.']
   ],
   whatsNew:[
+   ['Select many at once','Tap “Select” or long-press a card to archive, move, delete or review several cards at once.'],
    ['Chinese typing fixed','Typing Chinese with pinyin while editing a word works properly again.'],
    ['Review reminders','Settings → Reminders: pick times to be reminded to review, or when you haven’t added a word today. On iPhone, “Add to Home Screen” first.'],
    ['Tell a friend','Settings → Tell a friend: a QR code, or share straight to WhatsApp.'],
@@ -1022,7 +1071,15 @@ function dateOnly(iso){const d=new Date(iso);return pad(d.getMonth()+1)+'-'+pad(
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function hl(s,q){const t=esc(s);if(!q)return t;return t.replace(new RegExp('('+q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')}
 let toastTimer;
-function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('on'),2400)}
+function toast(msg,undo){
+  const el=$('toast');clearTimeout(toastTimer);
+  if(undo){
+    el.innerHTML=esc(msg)+'<button class="tundo" type="button">'+esc(T().selUndo)+'</button>';el.classList.add('act');
+    el.querySelector('.tundo').onclick=async()=>{el.classList.remove('on','act');clearTimeout(toastTimer);await undo();toast(T().tUndone)};
+  }else{el.textContent=msg;el.classList.remove('act')}
+  el.classList.add('on');
+  toastTimer=setTimeout(()=>el.classList.remove('on','act'),undo?5000:2400);
+}
 /* 打拼音/注音时（组字中）不能动输入框高度：iOS 一改高度就会把还没选字的拼音打断。 */
 function autoGrow(el){
   if(!el||el._ime)return;
@@ -1695,6 +1752,7 @@ function applyLang(){
   $('field-meaning').setAttribute('aria-label',t.lMeaning);
   $('save').textContent=t.saveBtn;
   $('search').placeholder=t.search;
+  $('sel-btn').textContent=t.selBtn;$('sel-cancel').textContent=t.selCancel;if(sel)paintSel();
   $('search').setAttribute('aria-label',t.search);
   $('tab-review').querySelector('span').textContent=t.tabReview;
   $('tab-active').querySelector('span').textContent=t.tabActive;
@@ -1758,6 +1816,7 @@ function syncTabs(){
   ['review','active','archive'].forEach(v=>$('tab-'+v).setAttribute('aria-selected',view===v));
 }
 function setView(v){
+  if(sel)exitSelect(true);
   view=v;
   if(v==='review')buildQueue();
   if(v==='trash')entries=purgeExpired(entries);
@@ -1793,6 +1852,8 @@ function render(){
   if(view==='review')renderReview();
   else if(view==='trash')renderTrash();
   else renderList();
+  $('sel-btn').hidden=!shownRows().length&&!sel;
+  if(sel){const vis=new Set(shownRows().map(e=>e.id));[...sel].forEach(id=>{if(!vis.has(id))sel.delete(id)});paintSel()}
 }
 function emptyState(icon,title,sub){
   return '<div class="empty-state"><div class="ei">'+ic(icon)+'</div><p>'+title+'</p><small>'+sub+'</small></div>';
@@ -1857,7 +1918,7 @@ function entryCard(e,q){
   else meta.push('<span class="pill">'+ic('clock')+esc(t.next(dateOnly(e.due)))+'</span>');
   if(e.reviewCount&&!e.archived)meta.push('<span>'+e.reviewCount+'×</span>');
   meta.push('<span>'+stamp(e.created).slice(0,10)+'</span>');
-  return '<article class="card entry '+e.type+'">'+
+  return '<article class="card entry '+e.type+(sel&&sel.has(e.id)?' picked':'')+'" data-id="'+e.id+'">'+selCk()+
     '<div class="e-top"><div class="term">'+hl(e.text,q)+'</div>'+sayBtn('say',e.id,'acc')+'</div>'+
     meaning+
     '<div class="e-foot"><div class="meta">'+meta.join('')+'</div><div class="e-acts">'+
@@ -1865,12 +1926,24 @@ function entryCard(e,q){
       '<button class="ib" data-act="more" data-id="'+e.id+'" aria-label="'+esc(t.actions)+'">'+ic('more')+'</button>'+
     '</div></div></article>';
 }
-function renderList(){
-  const t=T(),q=$('search').value.trim(),ql=q.toLowerCase();
-  const arch=view==='archive';
-  const rows=entries.filter(e=>!e.deleted&&e.archived===arch)
+/* 现在画面上看得到的卡（「全选」只选这些） */
+function listRows(){
+  const ql=$('search').value.trim().toLowerCase(),arch=view==='archive';
+  return entries.filter(e=>!e.deleted&&e.archived===arch)
     .filter(e=>!arch||activeFolder===null||(e.folder||'')===activeFolder)
     .filter(e=>!ql||e.text.toLowerCase().includes(ql)||(e.meaning||'').toLowerCase().includes(ql));
+}
+function trashRows(){
+  const ql=$('search').value.trim().toLowerCase();
+  return entries.filter(e=>e.deleted)
+    .filter(e=>!ql||e.text.toLowerCase().includes(ql)||(e.meaning||'').toLowerCase().includes(ql))
+    .sort((a,b)=>new Date(b.deletedAt||0)-new Date(a.deletedAt||0));
+}
+const shownRows=()=>view==='trash'?trashRows():view==='review'?[]:listRows();
+function renderList(){
+  const t=T(),q=$('search').value.trim();
+  const arch=view==='archive';
+  const rows=listRows();
   const bar=arch?folderBar():'';
   if(!rows.length){
     $('list').innerHTML=bar+emptyState(q?'search':arch?'archive':'edit',
@@ -1882,12 +1955,9 @@ function renderList(){
 }
 function renderTrash(){
   const t=T(),list=$('list');
-  const ql=$('search').value.trim().toLowerCase();
-  const rows=entries.filter(e=>e.deleted)
-    .filter(e=>!ql||e.text.toLowerCase().includes(ql)||(e.meaning||'').toLowerCase().includes(ql))
-    .sort((a,b)=>new Date(b.deletedAt||0)-new Date(a.deletedAt||0));
+  const rows=trashRows();
   if(!rows.length){list.innerHTML=emptyState('trash',t.emptyTrash,t.subTrash);return}
-  list.innerHTML=rows.map(e=>'<article class="card entry '+e.type+'">'+
+  list.innerHTML=rows.map(e=>'<article class="card entry '+e.type+(sel&&sel.has(e.id)?' picked':'')+'" data-id="'+e.id+'">'+selCk()+
     '<div class="e-top"><div class="term">'+esc(e.text)+'</div></div>'+
     (e.meaning?'<div class="meaning">'+esc(e.meaning)+'</div>':'')+
     '<div class="e-foot"><div class="meta"><span class="pill">'+esc(e.archived?folderLabel(e.folder):t.tabActive)+'</span>'+
@@ -1896,6 +1966,93 @@ function renderTrash(){
       '<button class="ib" data-act="purge" data-id="'+e.id+'" title="'+esc(t.purge)+'" aria-label="'+esc(t.purge)+'" style="color:var(--bad)">'+ic('trash')+'</button>'+
     '</div></div></article>').join('');
 }
+
+/* ---------- 多选：按「选择」或长按卡片 ---------- */
+const selCk=()=>'<span class="ck" aria-hidden="true">'+ic('check')+'</span>';
+function enterSelect(id){
+  if(view==='review')return;
+  sel=new Set(id?[id]:[]);document.body.classList.add('selecting');render();
+}
+function exitSelect(quiet){
+  sel=null;document.body.classList.remove('selecting');if(!quiet)render();
+}
+function paintSel(){
+  const t=T(),n=sel.size,rows=shownRows(),all=rows.length&&rows.every(e=>sel.has(e.id));
+  $('sel-count').textContent=t.selCount(n);
+  $('sel-all').textContent=all?t.selNone:t.selAll;
+  const b=(act,icon,label,cls)=>'<button type="button" data-sa="'+act+'"'+(cls?' class="'+cls+'"':'')+(n?'':' disabled')+'>'+ic(icon)+esc(label)+'</button>';
+  $('selbar').innerHTML=view==='trash'
+    ? b('untrash','undo',t.selUntrash)+b('purge','trash',t.selPurge,'danger')
+    : view==='archive'
+    ? b('move','move',t.selMove)+b('back','undo',t.selBack)+b('delete','trash',t.selDel,'danger')
+    : b('archive','archive',t.selArchive)+b('reset','reset',t.selReset)+b('delete','trash',t.selDel,'danger');
+}
+function toggleSel(card){
+  const id=card.dataset.id;
+  if(sel.has(id))sel.delete(id);else sel.add(id);
+  card.classList.toggle('picked',sel.has(id));paintSel();
+}
+$('sel-btn').onclick=()=>enterSelect(null);
+$('sel-cancel').onclick=()=>exitSelect();
+$('sel-all').onclick=()=>{
+  const rows=shownRows(),all=rows.length&&rows.every(e=>sel.has(e.id));
+  rows.forEach(e=>all?sel.delete(e.id):sel.add(e.id));render();
+};
+/* 先记下改之前的样子，「撤销」就把它们放回去 */
+const SNAP=['deleted','deletedAt','archived','archivedAt','folder','reps','ease','interval','reviewCount','lastReviewed','due'];
+async function batch(list,change,msg){
+  const before=list.map(e=>{const o={id:e.id};SNAP.forEach(k=>o[k]=e[k]);return o});
+  list.forEach(e=>{change(e);touch(e)});
+  exitSelect(true);await save();render();
+  toast(msg,async()=>{
+    before.forEach(o=>{const e=entries.find(x=>x.id===o.id);if(e){SNAP.forEach(k=>e[k]=o[k]);touch(e)}});
+    await save();render();
+  });
+}
+$('selbar').onclick=async ev=>{
+  const b=ev.target.closest('button[data-sa]');if(!b||!sel||!sel.size)return;
+  const t=T(),list=entries.filter(e=>sel.has(e.id)),n=list.length,now=()=>new Date().toISOString();
+  const act=b.dataset.sa;
+  if(act==='delete')return batch(list,e=>{e.deleted=true;e.deletedAt=now()},t.tSelDel(n));
+  if(act==='untrash')return batch(list,e=>{e.deleted=false;e.deletedAt=null},t.tSelUntrash(n));
+  if(act==='back')return batch(list,e=>{e.archived=false;e.archivedAt=null;e.folder=''},t.tSelBack(n));
+  if(act==='reset')return batch(list,e=>{e.reps=0;e.ease=2.5;e.interval=0;e.reviewCount=0;e.lastReviewed=null;e.due=now()},t.tSelReset(n));
+  if(act==='archive'){
+    const go=f=>batch(list,e=>{e.archived=true;e.archivedAt=now();e.folder=f||''},f?t.tSelMoved(n,f):t.tSelArch(n));
+    if(!folders.length)return go('');
+    return showPicker(null,false,go);
+  }
+  if(act==='move')return showPicker(null,true,f=>batch(list,e=>{e.folder=f||''},t.tSelMoved(n,folderLabel(f))));
+  if(act==='purge'){
+    if(!confirm(t.cSelPurge(n)))return;
+    const ids=new Set(list.map(e=>e.id));ids.forEach(id=>addTomb(id));
+    entries=entries.filter(e=>!ids.has(e.id));
+    exitSelect(true);await save();render();toast(t.tSelPurged(n));
+  }
+};
+/* 选择模式里：点卡片 = 勾选。抢在卡片本身的按钮前面处理。 */
+let lp=null,lpFired=false;
+$('list').addEventListener('click',ev=>{
+  if(lpFired){lpFired=false;if(ev.target.closest('article.entry')){ev.preventDefault();ev.stopPropagation();return}}
+  if(!sel)return;
+  const card=ev.target.closest('article.entry[data-id]');if(!card)return;
+  ev.preventDefault();ev.stopPropagation();toggleSel(card);
+},true);
+/* 长按约半秒进入选择模式；手指一移动（在滑页面）就不算 */
+const lpCancel=()=>{if(lp){clearTimeout(lp.t);clearTimeout(lp.p);lp.card.classList.remove('press');lp=null}};
+$('list').addEventListener('pointerdown',ev=>{
+  lpFired=false;
+  if(sel||view==='review'||ev.button>0)return;
+  const card=ev.target.closest('article.entry[data-id]');if(!card)return;
+  lpCancel();
+  lp={x:ev.clientX,y:ev.clientY,card:card,
+    p:setTimeout(()=>{if(lp)lp.card.classList.add('press')},180),
+    t:setTimeout(()=>{const id=card.dataset.id;card.classList.remove('press');lp=null;lpFired=true;enterSelect(id)},500)};
+});
+$('list').addEventListener('pointermove',ev=>{if(lp&&Math.hypot(ev.clientX-lp.x,ev.clientY-lp.y)>8)lpCancel()});
+['pointerup','pointercancel'].forEach(t=>$('list').addEventListener(t,lpCancel));
+window.addEventListener('scroll',lpCancel,{passive:true});
+$('list').addEventListener('contextmenu',ev=>{if(ev.target.closest('article.entry')&&(sel||lpFired||matchMedia('(hover:none)').matches))ev.preventDefault()});
 
 /* ---------- 卡片上的操作 ---------- */
 $('list').addEventListener('click',async ev=>{
@@ -1991,8 +2148,8 @@ async function saveEdit(id){
 
 /* ---------- 归档文件夹 ---------- */
 let pickFor=null;
-function showPicker(id,moveOnly){
-  pickFor={id:id,move:!!moveOnly};
+function showPicker(id,moveOnly,done){
+  pickFor={id:id,move:!!moveOnly,done:done||null};
   const t=T(),e=entries.find(x=>x.id===id);
   const cur=e&&e.archived?(e.folder||''):null;
   const opt=(f,label)=>'<button type="button" data-pick="'+esc(f)+'"><span class="mi">'+ic('folder')+'</span><span class="lbl">'+esc(label)+'</span>'+
@@ -2011,7 +2168,8 @@ function showPicker(id,moveOnly){
     }else return;
     const x=entries.find(y=>y.id===pickFor.id);
     closeSheet();
-    if(x)pickFor.move?await moveTo(x,target):await doArchive(x,target);
+    if(pickFor.done)await pickFor.done(target);
+    else if(x)pickFor.move?await moveTo(x,target):await doArchive(x,target);
     pickFor=null;
   };
   $('pick-new').onkeydown=ev=>{if(ev.key==='Enter'){ev.preventDefault();$('pick-new-ok').click()}};
@@ -2068,6 +2226,7 @@ async function grade(q){
 }
 document.addEventListener('keydown',ev=>{
   if(ev.key==='Escape'&&sheetOpen()){closeSheet();return}
+  if(ev.key==='Escape'&&sel){exitSelect();return}
   if(view!=='review'||sheetOpen())return;
   const tag=(ev.target.tagName||'').toLowerCase();
   if(tag==='textarea'||tag==='input')return;
@@ -2727,7 +2886,7 @@ function hideSplash(t0){
    正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
    换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
    ===================================================================== */
-const SW_VERSION='memocab-v42';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const SW_VERSION='memocab-v43';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
 const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
 let reloadingForUpdate=false;
 const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
