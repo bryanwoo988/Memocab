@@ -3,7 +3,7 @@
    - 其他档案：先用存好的（快），同时在背景拿新的
    - 页面会问「你是哪一版」，跟自己不一样就知道有新版（见 index.html 的 startUpdates）
    发布新版时：把 CACHE 和 index.html 的 SW_VERSION 改成同一个新数字。 */
-const CACHE = 'memocab-v44';
+const CACHE = 'memocab-v45';
 /* Firebase 程序（750 KB）和字体很少改：放在另外的快取，换新版时不用重新下载 */
 const LONG = 'memocab-long-v1';
 const VENDOR = ['./vendor/firebase-app-compat.js', './vendor/firebase-auth-compat.js', './vendor/firebase-firestore-compat.js', './vendor/qrcode.js'];
