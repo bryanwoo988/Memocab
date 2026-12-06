@@ -2727,7 +2727,7 @@ function hideSplash(t0){
    正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
    换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
    ===================================================================== */
-const SW_VERSION='memocab-v41';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const SW_VERSION='memocab-v42';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
 const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
 let reloadingForUpdate=false;
 const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
@@ -2752,41 +2752,7 @@ function verCard(){
     '<span class="vt"><b>Memocab</b><small>'+esc(t.version(APP_VERSION))+' · '+esc(t.tagline)+'</small></span>'+st+'</button>';
 }
 const paintVer=()=>{const el=$('verc');if(el)el.outerHTML=verCard()};
-/* 诊断：连点版本号 5 下，屏幕上方会列出键盘送进来的每个事件（查中文输入问题用），再点 5 下关掉 */
-let dbgTaps=[];
-function imeDebugToggle(){
-  let box=$('imedbg');
-  if(box){box.remove();window.__imedbg=false;toast('IME debug off');return}
-  box=document.createElement('pre');box.id='imedbg';
-  box.style.cssText='position:fixed;z-index:99999;left:4px;right:4px;top:calc(env(safe-area-inset-top) + 4px);max-height:38vh;overflow:hidden;margin:0;padding:6px 8px;background:rgba(0,0,0,.82);color:#7f7;font:10.5px/1.35 ui-monospace,Menlo,monospace;border-radius:10px;pointer-events:none;white-space:pre-wrap;word-break:break-all';
-  const pre=document.createElement('div');
-  box.innerHTML='<a href="./ime-test.html" style="pointer-events:auto;float:right;color:#fff;background:#5a44c8;border-radius:8px;padding:4px 8px;text-decoration:none;font-weight:700">测试页 →</a>';
-  box.appendChild(pre);
-  document.body.appendChild(box);window.__imedbg=true;
-  const lines=[],put=s=>{lines.push(s);if(lines.length>22)lines.shift();pre.textContent=lines.join('\n')};
-  const q=v=>v==null?'-':JSON.stringify(v);
-  const who=el=>el&&el.id?('#'+el.id):(el&&el.tagName||'?');
-  const isTxt=el=>el&&/^(TEXTAREA|INPUT)$/.test(el.tagName);
-  put('v'+APP_VERSION+' '+(navigator.standalone?'standalone':'browser')+' lang='+document.documentElement.lang);
-  if(window.__imedbgOn)return;window.__imedbgOn=true;
-  const on=(t,fn,tgt)=>(tgt||document).addEventListener(t,e=>{if(window.__imedbg)try{fn(e)}catch(_){}},true);
-  on('focusin',e=>isTxt(e.target)&&put('focus '+who(e.target)+' len='+e.target.value.length));
-  on('focusout',e=>isTxt(e.target)&&put('blur '+who(e.target)));
-  on('keydown',e=>isTxt(e.target)&&put('kd '+q(e.key)+' kc='+e.keyCode+' comp='+e.isComposing+(e.defaultPrevented?' PREVENTED':'')));
-  on('beforeinput',e=>isTxt(e.target)&&put('bi '+e.inputType+' '+q(e.data)+' comp='+e.isComposing));
-  ['compositionstart','compositionupdate','compositionend'].forEach(t=>on(t,e=>put(t.slice(11)+' '+q(e.data))));
-  on('input',e=>isTxt(e.target)&&put('in '+e.inputType+' '+q(e.data)+' comp='+e.isComposing+' val='+q(e.target.value.slice(-12))));
-  on('scroll',e=>put('scroll '+who(e.target===document?document.scrollingElement:e.target)));
-  on('selectionchange',()=>{const a=document.activeElement;if(isTxt(a))put('sel '+a.selectionStart+'-'+a.selectionEnd)});
-  if(window.visualViewport)on('resize',()=>put('vv '+Math.round(visualViewport.height)+' top='+Math.round(visualViewport.offsetTop)),visualViewport);
-  new MutationObserver(ms=>{if(!window.__imedbg)return;const a=document.activeElement;
-    ms.forEach(m=>{if(m.target===box||box.contains(m.target))return;
-      if(m.target===a||(a&&m.target.contains&&m.target.contains(a)))put('DOM '+m.type+' '+who(m.target)+(m.attributeName?' @'+m.attributeName:''))})
-  }).observe(document.body,{subtree:true,childList:true,attributes:true});
-}
 async function checkNow(){
-  const n=Date.now();dbgTaps=dbgTaps.filter(x=>n-x<2500);dbgTaps.push(n);
-  if(dbgTaps.length>=5){dbgTaps=[];imeDebugToggle();return}
   if(UPD.checking)return;UPD.checking=true;paintVer();
   const wait=ms=>new Promise(r=>setTimeout(r,ms));
   let coming=false;
