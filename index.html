@@ -338,7 +338,7 @@ input[type=time]{-webkit-appearance:none;appearance:none;width:100%;font:inherit
 
 /* ---------- 启动画面 ---------- */
 .brandbg{background:radial-gradient(120% 80% at 50% 38%,#2b5567 0%,#152A33 58%,#0c1a21 100%);color:#fff}
-#splash{position:fixed;inset:0;z-index:5000;overflow:hidden;transition:opacity .45s ease,visibility .45s}
+#splash{position:fixed;inset:0;z-index:5000;overflow:hidden;transition:opacity .3s ease,visibility .3s}
 #splash.out{opacity:0;visibility:hidden}
 .rings{position:absolute;left:50%;top:42%}
 .rings i{position:absolute;left:0;top:0;border:1.5px solid rgba(255,255,255,.1);border-radius:50%;transform:translate(-50%,-50%)}
@@ -460,7 +460,7 @@ const LEGACY_KEY='wordslip:entries';   // 旧版 localStorage 的资料，开机
 const MIRROR_KEY='memocab:mirror';     // 影子副本，IndexedDB 万一被清掉时用来救援
 const LANGKEY='memocab:lang';
 const VERKEY='memocab:seen-version';
-const APP_VERSION='2026.12.06.2';   /* 每次要通知用户新功能时改这个日期 */
+const APP_VERSION='2026.12.06.3';   /* 每次要通知用户新功能时改这个日期 */
 const SCHEDKEY='memocab:sched';
 const DEFAULT_SCHED={mode:'auto',
   auto:{again:{n:10,u:'m'},first:{n:1,u:'d'},second:{n:6,u:'d'}},
@@ -786,6 +786,7 @@ const I18N_EXT={
    ['导出 / 还原','设置 → 资料。导出 Excel 或 CSV 当备份；「还原」可以把导出的档案读回来，用内容比对合并，不会重复。']
   ],
   whatsNew:[
+   ['打开更快','打开 App 不再等网络，马上显示你的单词；新版本会在背景自动换好。'],
    ['一次选很多张','按「选择」或长按卡片，可以一次归档、移动、删除，或让它们重新复习。'],
    ['中文输入修好了','编辑单词时用拼音打中文，不会再打不出字了。'],
    ['复习提醒','设置 → 提醒：设定每天几点提醒你复习，或今天还没记新词时提醒你。iPhone 要先「加入主屏幕」。'],
@@ -858,6 +859,7 @@ const I18N_EXT={
    ['Eksport / Pulih','Tetapan → Data. Eksport Excel atau CSV sebagai sandaran; Pulih membaca fail itu semula dan menggabungkannya tanpa pendua.']
   ],
   whatsNew:[
+   ['Buka lebih pantas','App terus tunjuk perkataan anda tanpa tunggu internet; versi baharu dipasang di latar belakang.'],
    ['Pilih banyak sekaligus','Tekan “Pilih” atau tekan lama pada kad untuk arkib, alih, padam atau ulang kaji semula sekaligus.'],
    ['Taip Cina dibaiki','Menaip Cina dengan pinyin semasa mengedit kini berfungsi seperti biasa.'],
    ['Peringatan ulang kaji','Tetapan → Peringatan: pilih masa untuk diingatkan ulang kaji, atau bila belum catat perkataan baharu hari ini. Di iPhone, “Tambah ke Skrin Utama” dahulu.'],
@@ -930,6 +932,7 @@ const I18N_EXT={
    ['Export / Restore','Settings → Data. Export to Excel or CSV as a backup; Restore reads that file back and merges it without duplicates.']
   ],
   whatsNew:[
+   ['Opens faster','The app shows your words right away instead of waiting for the network; new versions install in the background.'],
    ['Select many at once','Tap “Select” or long-press a card to archive, move, delete or review several cards at once.'],
    ['Chinese typing fixed','Typing Chinese with pinyin while editing a word works properly again.'],
    ['Review reminders','Settings → Reminders: pick times to be reminded to review, or when you haven’t added a word today. On iPhone, “Add to Home Screen” first.'],
@@ -2875,8 +2878,8 @@ async function leaveWelcome(quick){
 }
 function hideSplash(t0){
   const sp=$('splash');if(!sp)return;
-  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>{sp.remove();document.documentElement.classList.add('ready')},500)},
-    Math.max(0,650-(performance.now()-t0)));
+  setTimeout(()=>{sp.classList.add('out');setTimeout(()=>{sp.remove();document.documentElement.classList.add('ready')},300)},
+    Math.max(0,250-(performance.now()-t0)));
 }
 
 
@@ -2886,7 +2889,7 @@ function hideSplash(t0){
    正在用 → 底部出现「有新版本 · 更新」，App 切到背景时也会悄悄换好。
    换版本不会动到资料：单词在手机里和云端，跟 App 本身分开放。
    ===================================================================== */
-const SW_VERSION='memocab-v43';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
+const SW_VERSION='memocab-v44';   /* 要跟 sw.js 的 CACHE 一样；每次发布新版两个一起改 */
 const UPD={reg:null,ready:false,checking:false,seen:Date.now()};
 let reloadingForUpdate=false;
 const safeToReload=()=>!sheetOpen()&&!$('field-text').value.trim()&&!$('field-meaning').value.trim()&&
@@ -2997,11 +3000,8 @@ async function shareNative(){
     }catch(e){}
   }
 
-  await loadSched();
-  await loadFolders();
-  await loadTombs();
-
-  const savedLang=await getItem(LANGKEY);
+  /* 几样设定同时读，不要一样等一样 */
+  const [savedLang]=await Promise.all([getItem(LANGKEY),loadSched(),loadFolders(),loadTombs()]);
   lang=(savedLang&&I18N[savedLang])?savedLang:detectLang();
   applyLang();
 
@@ -3010,7 +3010,7 @@ async function shareNative(){
 
   /* 请浏览器不要自动清掉这个网站的资料 */
   if(navigator.storage&&navigator.storage.persist){
-    try{await navigator.storage.persist()}catch(e){}
+    try{navigator.storage.persist().catch(()=>{})}catch(e){}   /* 不用等它 */
   }
 
   entries=await load();
